@@ -4,7 +4,7 @@
 
 BAHR-1 is a 6U CubeSat that collects water-quality records straight from moored buoys in the Red Sea and the Arabian Gulf and delivers them **bit-for-bit intact** to a national ground station — no coastal networks involved. Buoys transmit on 868.300 MHz LR-FHSS, the satellite validates and stores each record on board, and a 2.250 GHz S-band downlink lands the queue at one national site.
 
-This repository is the engineering evidence behind that design: every claim about the link — waveform choices, Doppler handling, end-to-end integrity — is backed by a runnable GNU Radio simulation or a block-level architecture diagram.
+This repository is the engineering evidence behind that design: every claim about the link — waveform choices, Doppler handling, end-to-end integrity — is backed by a runnable GNU Radio simulation, a block-level architecture diagram, or a CAD model of the platform that carries it.
 
 ```mermaid
 flowchart LR
@@ -21,12 +21,17 @@ flowchart LR
 | The receiver survives the **full Doppler swing of a 550 km pass** (7.6 km/s) | `91_dynamic_leo_pass_tracking.grc` |
 | The chain runs on **commercial hardware today** (USRP B210, Alen Space TREVO) | `01`, `02`, `03` flowgraphs |
 | Every block, buoy logger to ground data service, is **designed end-to-end** | [architecture diagrams](#architecture-diagrams) below |
+| The spacecraft and the buoy are **modeled in CAD**, component by component | [design models](#spacecraft-and-buoy-design) below |
 
 ## Repository contents
 
 ```
 BAHR-1/
 ├── README.md
+├── Design/
+│   ├── SAT-1.png                          ← 6U CubeSat CAD model, component layout
+│   ├── Buoy.png                           ← marine buoy CAD model
+│   └── Buoy Dim.png                       ← NexSens CB-1250 buoy dimensional drawing
 ├── diagrams/
 │   ├── BAHR-1_communications_diagram.md   ← communications chain, every block detailed
 │   └── BAHR-1_full_system_diagram.md      ← full mission architecture, every block detailed
@@ -473,6 +478,18 @@ flowchart TD
 </details>
 
 Every block exercised by the flowgraphs appears in these chains, with its role in the full system visible.
+
+## Spacecraft and buoy design
+
+<p align="center"><img src="Design/SAT-1.png" alt="BAHR-1 6U CubeSat CAD model with labeled components" width="900"></p>
+
+**The BAHR-1 6U CubeSat.** Our CAD model with the component layout that the communications chain lives in: the **SDR stack** on top is the TREVO-class payload that runs the receive-validate-store relay (flowgraph `02`), fed by the deployed **antennas**; the cylindrical **RGB+NIR camera** is the secondary payload that images only when a confirmed buoy alert calls for it; and the supporting avionics — **OBC, EPS, GPS, star tracker, sun sensor** — sit inside the 6U **chassis** under four deployed **solar panel** wings.
+
+| Our buoy CAD model | Dimensional baseline (NexSens CB-1250) |
+|:---:|:---:|
+| <img src="Design/Buoy.png" alt="BAHR-1 marine buoy CAD model" width="420"> | <img src="Design/Buoy%20Dim.png" alt="NexSens CB-1250 data buoy dimensional drawing" width="420"> |
+
+**The marine node.** Left: our model of the buoy that talks to the satellite — three-panel solar tower, data well, foam hull, and single-point mooring down to the anchor. Right: the commercial platform it is based on, the NexSens CB-1250 data buoy (drawing © NexSens Technology): 48-inch hull, three 71 W solar panels, and an instrument cage for the water-quality suite. This is the platform class behind block **B1.1** of the [communications chain](diagrams/BAHR-1_communications_diagram.md) — the NexSens logger whose 60–80 byte records the entire link exists to deliver.
 
 ## How to run
 
