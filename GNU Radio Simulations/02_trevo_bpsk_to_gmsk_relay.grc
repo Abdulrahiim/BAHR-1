@@ -1,0 +1,946 @@
+options:
+  parameters:
+    author: BAHR Project
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: ''
+    copyright: ''
+    description: Headless regenerative relay for the Alen Space TREVO payload. Receives
+      the 401.5 MHz coherent BPSK buoy link through TREVO's AD9361, corrects predicted
+      Doppler, performs matched filtering and synchronization, validates the fixed
+      buoy frame with hard-decision Viterbi and CRC-32, stores accepted records, then
+      transmits a fixed-length rate-1/2 coded GMSK relay frame at a nominal 2.25 GHz.
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: no_gui
+    hier_block_src_path: '.:'
+    id: trevo_bpsk_to_gmsk_relay
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: 02 - BAHR TREVO BPSK to GMSK Regenerative Relay
+    window_size: (1900,1050)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: costas_loop_bw
+  id: variable
+  parameters:
+    comment: BPSK Costas-loop normalized bandwidth after coarse Doppler removal.
+    value: '0.0628'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [184, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_active_symbols
+  id: variable
+  parameters:
+    comment: Fixed packed frame plus GMSK filter guard.
+    value: 8*downlink_frame_bytes + downlink_guard_symbols
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1280, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_bit_rate
+  id: variable
+  parameters:
+    comment: Packed-bit rate into the GMSK modulator.
+    value: samp_rate//gmsk_sps
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [536, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_frame_bytes
+  id: variable
+  parameters:
+    comment: Packed length of preamble, ASM, and coded fixed 44-byte protected relay
+      body including encoder termination and final byte padding.
+    value: (96 + 2*(8*44 + 6) + 7)//8
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [944, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_freq
+  id: variable
+  parameters:
+    comment: Nominal TREVO-to-ground center frequency.
+    value: '2250000000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [296, 16.0]
+    rotation: 0
+    state: enabled
+- name: downlink_guard_symbols
+  id: variable
+  parameters:
+    comment: GMSK pulse-shaping tail passed before muting the burst.
+    value: '32'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_period_s
+  id: variable
+  parameters:
+    comment: One fixed relay slot every 256 ms. Three repeats still support more than
+      one accepted buoy packet per second.
+    value: '0.256'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [680, 96.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_bt
+  id: variable
+  parameters:
+    comment: Proven Gaussian pulse-shaping bandwidth-time product.
+    value: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [432, 96.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_sps
+  id: variable
+  parameters:
+    comment: Four samples per GMSK symbol.
+    value: '4'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [328, 96.0]
+    rotation: 0
+    state: enabled
+- name: payload_bytes
+  id: variable
+  parameters:
+    comment: Must match the fixed sensor payload in the buoy transmitter.
+    value: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [824, 96.0]
+    rotation: 0
+    state: enabled
+- name: relay_repeats
+  id: variable
+  parameters:
+    comment: Number of consecutive downlink slots used for each valid buoy frame.
+    value: '3'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [144, 176.0]
+    rotation: 0
+    state: enabled
+- name: rrc_alpha
+  id: variable
+  parameters:
+    comment: Must match the buoy transmitter root-raised-cosine roll-off.
+    value: '0.35'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [984, 16.0]
+    rotation: 0
+    state: enabled
+- name: rx_decimation
+  id: variable
+  parameters:
+    comment: Decimates 1 MS/s to 50 kS/s before timing and carrier recovery.
+    value: '20'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [576, 16.0]
+    rotation: 0
+    state: enabled
+- name: rx_gain
+  id: variable
+  parameters:
+    comment: Manual-gain fallback in dB; slow-attack AGC is selected by default.
+    value: '50'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1536, 16.0]
+    rotation: 0
+    state: enabled
+- name: rx_processing_rate
+  id: variable
+  parameters:
+    comment: Complex rate after the channel filter.
+    value: samp_rate//rx_decimation
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [704, 16.0]
+    rotation: 0
+    state: enabled
+- name: rx_rf_bandwidth
+  id: variable
+  parameters:
+    comment: AD9361 receive analog-filter bandwidth.
+    value: '200000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1096, 16.0]
+    rotation: 0
+    state: enabled
+- name: rx_sps
+  id: variable
+  parameters:
+    comment: Samples per BPSK symbol at the timing-recovery input.
+    value: rx_processing_rate/uplink_symbol_rate
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [864, 16.0]
+    rotation: 0
+    state: enabled
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: Shared AD9361 RX/TX complex sample rate. One MS/s is above the current
+      GNU Radio FMComms2 IIO minimum of 520.833 kS/s.
+    value: '1000000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 16.0]
+    rotation: 0
+    state: enabled
+- name: satellite_id
+  id: variable
+  parameters:
+    comment: Unique 16-bit BAHR satellite identifier.
+    value: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 176.0]
+    rotation: 0
+    state: enabled
+- name: storage_path
+  id: variable
+  parameters:
+    comment: Append-only validated packet log. Replace with an absolute path on the
+      TREVO flight data partition before deployment.
+    value: '"./trevo_buoy_packets.bin"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [280, 176.0]
+    rotation: 0
+    state: enabled
+- name: symbol_sync_loop_bw
+  id: variable
+  parameters:
+    comment: Gardner timing-loop normalized bandwidth.
+    value: '0.02'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 96.0]
+    rotation: 0
+    state: enabled
+- name: tx_amplitude
+  id: variable
+  parameters:
+    comment: Digital backoff before the AD9361 transmit input.
+    value: '0.35'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1600, 96.0]
+    rotation: 0
+    state: enabled
+- name: tx_attenuation
+  id: variable
+  parameters:
+    comment: AD9361 TX1 attenuation in dB. Begin at 30 dB on a conducted bench and
+      set the flight value only after complete RF-chain calibration.
+    value: '30.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1456, 96.0]
+    rotation: 0
+    state: enabled
+- name: tx_rf_bandwidth
+  id: variable
+  parameters:
+    comment: AD9361 transmit analog-filter bandwidth for 250 ksymbol/s GMSK.
+    value: '600000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1232, 16.0]
+    rotation: 0
+    state: enabled
+- name: uplink_doppler_hz
+  id: variable
+  parameters:
+    comment: Predicted received-minus-nominal Doppler in hertz. Update this from the
+      orbit/pass controller; positive input is removed by negative rotation.
+    value: '0.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1368, 16.0]
+    rotation: 0
+    state: enabled
+- name: uplink_freq
+  id: variable
+  parameters:
+    comment: Nominal buoy-to-TREVO center frequency.
+    value: '401500000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [160, 16.0]
+    rotation: 0
+    state: enabled
+- name: uplink_symbol_rate
+  id: variable
+  parameters:
+    comment: Must match 01_buoy_b210_bpsk_tx.grc.
+    value: '5000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [432, 16.0]
+    rotation: 0
+    state: enabled
+- name: blocks_bpsk_real
+  id: blocks_complex_to_real
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: In-phase BPSK decision statistic after carrier recovery.
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1840, 344.0]
+    rotation: 0
+    state: enabled
+- name: blocks_downlink_amplitude
+  id: blocks_multiply_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: Digital transmit backoff before TREVO's AD9361.
+    const: tx_amplitude
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1272, 832.0]
+    rotation: 0
+    state: enabled
+- name: digital_bpsk_costas
+  id: digital_costas_loop_cc
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: Fine coherent BPSK carrier and phase recovery.
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    order: '2'
+    use_snr: 'False'
+    w: costas_loop_bw
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1536, 392.0]
+    rotation: 0
+    state: enabled
+- name: digital_bpsk_slicer
+  id: digital_binary_slicer_fb
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: Produces unpacked hard bits, one bit in each output byte.
+    maxoutbuf: '0'
+    minoutbuf: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [2000.0, 456]
+    rotation: 270
+    state: enabled
+- name: digital_bpsk_symbol_sync
+  id: digital_symbol_sync_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: Gardner timing recovery; outputs one complex sample per symbol.
+    constellation: digital.constellation_bpsk().base()
+    damping: '1.0'
+    loop_bw: symbol_sync_loop_bw
+    max_dev: '1.5'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    nfilters: '128'
+    osps: '1'
+    pfb_mf_taps: '[]'
+    resamp_type: digital.IR_MMSE_8TAP
+    sps: rx_sps
+    ted_gain: '1.0'
+    ted_type: digital.TED_GARDNER
+    type: cc
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120, 316.0]
+    rotation: 0
+    state: enabled
+- name: digital_gmsk_downlink
+  id: digital_gmsk_mod
+  parameters:
+    affinity: ''
+    alias: ''
+    bt: gmsk_bt
+    comment: Gaussian minimum-shift keying at 250 ksymbol/s with BT=0.5. Input is
+      packed MSB-first bytes from the relay processor.
+    do_unpack: 'True'
+    log: 'False'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samples_per_symbol: gmsk_sps
+    verbose: 'False'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [752, 884.0]
+    rotation: 0
+    state: enabled
+- name: epy_doppler_corrector
+  id: epy_block
+  parameters:
+    _source_code: "import math\n\nimport numpy as np\nfrom gnuradio import gr\n\n\n\
+      class blk(gr.sync_block):\n    \"\"\"Remove predicted received-minus-nominal\
+      \ uplink Doppler.\"\"\"\n\n    def __init__(self, sample_rate=1000000.0, doppler_hz=0.0):\n\
+      \        gr.sync_block.__init__(\n            self,\n            name='TREVO\
+      \ Predicted Doppler Corrector',\n            in_sig=[np.complex64],\n      \
+      \      out_sig=[np.complex64],\n        )\n        self._phase = 0.0\n     \
+      \   self._sample_rate = float(sample_rate)\n        self._doppler_hz = float(doppler_hz)\n\
+      \        self._update_omega()\n\n    def _update_omega(self):\n        if self._sample_rate\
+      \ <= 0.0:\n            raise ValueError('sample_rate must be positive')\n  \
+      \      self._omega = (\n            -2.0 * math.pi * self._doppler_hz / self._sample_rate\n\
+      \        )\n\n    def set_sample_rate(self, sample_rate):\n        self._sample_rate\
+      \ = float(sample_rate)\n        self._update_omega()\n\n    def set_doppler_hz(self,\
+      \ doppler_hz):\n        self._doppler_hz = float(doppler_hz)\n        self._update_omega()\n\
+      \n    def work(self, input_items, output_items):\n        source = input_items[0]\n\
+      \        output = output_items[0]\n        count = min(len(source), len(output))\n\
+      \        if count == 0:\n            return 0\n\n        phase = self._phase\
+      \ + self._omega * np.arange(\n            count,\n            dtype=np.float64,\n\
+      \        )\n        output[:count] = source[:count] * np.exp(1j * phase)\n \
+      \       self._phase = (\n            self._phase + self._omega * count + math.pi\n\
+      \        ) % (2.0 * math.pi) - math.pi\n        return count\n"
+    affinity: ''
+    alias: ''
+    comment: Software residual correction. The pass controller should update uplink_doppler_hz
+      from the current TLE/range-rate prediction.
+    doppler_hz: uplink_doppler_hz
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    sample_rate: samp_rate
+  states:
+    _io_cache: ('TREVO Predicted Doppler Corrector', 'blk', [('sample_rate', '1000000.0'),
+      ('doppler_hz', '0.0')], [('0', 'complex', 1)], [('0', 'complex', 1)], 'Remove
+      predicted received-minus-nominal uplink Doppler.', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [328, 500.0]
+    rotation: 0
+    state: enabled
+- name: epy_downlink_burst_gate
+  id: epy_block
+  parameters:
+    _source_code: "import numpy as np\nfrom gnuradio import gr\n\n\nclass blk(gr.sync_block):\n\
+      \    \"\"\"Pass one fixed GMSK frame and guard, then mute the relay slot.\"\"\
+      \"\n\n    def __init__(\n        self,\n        sample_rate=1000000.0,\n   \
+      \     period_s=0.256,\n        samples_per_symbol=4,\n        active_symbols=848,\n\
+      \    ):\n        gr.sync_block.__init__(\n            self,\n            name='TREVO\
+      \ GMSK Burst Gate',\n            in_sig=[np.complex64],\n            out_sig=[np.complex64],\n\
+      \        )\n\n        exact_period = float(sample_rate) * float(period_s)\n\
+      \        self._period_samples = int(round(exact_period))\n        if abs(exact_period\
+      \ - self._period_samples) > 1e-9:\n            raise ValueError(\n         \
+      \       'sample_rate * period_s must be an integer'\n            )\n       \
+      \ self._active_samples = int(\n            samples_per_symbol * active_symbols\n\
+      \        )\n        if (\n            self._active_samples <= 0\n          \
+      \  or self._active_samples > self._period_samples\n        ):\n            raise\
+      \ ValueError('invalid active GMSK burst length')\n        self._cursor = 0\n\
+      \n    def work(self, input_items, output_items):\n        source = input_items[0]\n\
+      \        output = output_items[0]\n        count = min(len(source), len(output))\n\
+      \        positions = (\n            np.arange(count, dtype=np.int64) + self._cursor\n\
+      \        ) % self._period_samples\n        gate = positions < self._active_samples\n\
+      \        output[:count] = source[:count] * gate.astype(np.float32)\n       \
+      \ self._cursor = (self._cursor + count) % self._period_samples\n        return\
+      \ count\n"
+    active_symbols: downlink_active_symbols
+    affinity: ''
+    alias: ''
+    comment: Passes the 102-byte GMSK frame and shaping tail, then emits complex zero
+      for the remainder of each 256 ms slot.
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    period_s: downlink_period_s
+    sample_rate: samp_rate
+    samples_per_symbol: gmsk_sps
+  states:
+    _io_cache: ('TREVO GMSK Burst Gate', 'blk', [('sample_rate', '1000000.0'), ('period_s',
+      '0.256'), ('samples_per_symbol', '4'), ('active_symbols', '848')], [('0', 'complex',
+      1)], [('0', 'complex', 1)], 'Pass one fixed GMSK frame and guard, then mute
+      the relay slot.', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [968, 828.0]
+    rotation: 0
+    state: enabled
+- name: epy_relay_processor
+  id: epy_block
+  parameters:
+    _source_code: "import math\nimport os\nimport struct\nimport time\nimport zlib\n\
+      from collections import deque\n\nimport numpy as np\nfrom gnuradio import gr\n\
+      \n\nclass blk(gr.basic_block):\n    \"\"\"Validate/store buoy packets and create\
+      \ fixed GMSK relay slots.\"\"\"\n\n    ASM = 0x1ACFFC1D\n    ASM_INVERTED =\
+      \ ASM ^ 0xFFFFFFFF\n    PREAMBLE_BITS = 64\n    ASM_BITS = 32\n    RATE_NUMERATOR\
+      \ = 25\n    RATE_DENOMINATOR = 4\n\n    def __init__(\n        self,\n     \
+      \   uplink_bit_rate=5000.0,\n        downlink_bit_rate=250000.0,\n        downlink_period_s=0.256,\n\
+      \        downlink_frame_bytes=102,\n        payload_bytes=16,\n        satellite_id=1,\n\
+      \        relay_repeats=3,\n        storage_path='./trevo_buoy_packets.bin',\n\
+      \    ):\n        gr.basic_block.__init__(\n            self,\n            name='TREVO\
+      \ Packet Validator + Store-and-Forward',\n            in_sig=[np.uint8],\n \
+      \           out_sig=[np.uint8],\n        )\n\n        self._uplink_bit_rate\
+      \ = float(uplink_bit_rate)\n        self._downlink_bit_rate = float(downlink_bit_rate)\n\
+      \        self._period_s = float(downlink_period_s)\n        self._frame_bytes\
+      \ = int(downlink_frame_bytes)\n        self._payload_bytes = int(payload_bytes)\n\
+      \        self._satellite_id = int(satellite_id) & 0xFFFF\n        self._relay_repeats\
+      \ = max(1, int(relay_repeats))\n        self._storage_path = str(storage_path)\n\
+      \n        stream_ratio = (\n            self._downlink_bit_rate\n          \
+      \  / (8.0 * self._uplink_bit_rate)\n        )\n        required_ratio = (\n\
+      \            float(self.RATE_NUMERATOR) / self.RATE_DENOMINATOR\n        )\n\
+      \        if not math.isclose(\n            stream_ratio,\n            required_ratio,\n\
+      \            rel_tol=0.0,\n            abs_tol=1e-9,\n        ):\n         \
+      \   raise ValueError(\n                'This relay requires downlink_bit_rate\
+      \ / '\n                '(8 * uplink_bit_rate) == 25/4'\n            )\n\n  \
+      \      exact_period_bytes = (\n            self._period_s * self._downlink_bit_rate\
+      \ / 8.0\n        )\n        self._period_bytes = int(round(exact_period_bytes))\n\
+      \        if not math.isclose(\n            exact_period_bytes,\n           \
+      \ self._period_bytes,\n            rel_tol=0.0,\n            abs_tol=1e-9,\n\
+      \        ):\n            raise ValueError(\n                'downlink_period_s\
+      \ must contain an integer byte count'\n            )\n\n        self._uplink_body_bytes\
+      \ = 10 + self._payload_bytes + 4\n        self._uplink_coded_bits = (\n    \
+      \        2 * (8 * self._uplink_body_bytes + 6)\n        )\n        self._downlink_protected_bytes\
+      \ = (\n            10 + self._uplink_body_bytes + 4\n        )\n        calculated_frame_bits\
+      \ = (\n            self.PREAMBLE_BITS\n            + self.ASM_BITS\n       \
+      \     + 2 * (8 * self._downlink_protected_bytes + 6)\n        )\n        calculated_frame_bytes\
+      \ = (calculated_frame_bits + 7) // 8\n        if calculated_frame_bytes != self._frame_bytes:\n\
+      \            raise ValueError(\n                'downlink_frame_bytes does not\
+      \ match the fixed frame'\n            )\n        if self._frame_bytes > self._period_bytes:\n\
+      \            raise ValueError('relay frame is longer than one slot')\n\n   \
+      \     self.set_relative_rate(required_ratio)\n        self.set_output_multiple(self.RATE_NUMERATOR)\n\
+      \n        self._search_register = 0\n        self._search_count = 0\n      \
+      \  self._collecting = False\n        self._invert = False\n        self._coded\
+      \ = []\n\n        self._relay_queue = deque()\n        self._active_relay =\
+      \ None\n        self._seen = set()\n        self._seen_order = deque()\n   \
+      \     self._seen_limit = 1024\n\n        self._relay_sequence = 0\n        self._period_offset\
+      \ = 0\n        self._build_trellis()\n        self._period = self._new_period()\n\
+      \n    @staticmethod\n    def _parity(value):\n        return bin(int(value)).count('1')\
+      \ & 1\n\n    def _build_trellis(self):\n        self._next_state = np.empty((64,\
+      \ 2), dtype=np.uint8)\n        self._out_pair = np.empty((64, 2, 2), dtype=np.uint8)\n\
+      \        for state in range(64):\n            for bit in (0, 1):\n         \
+      \       register = ((state << 1) | bit) & 0x7F\n                self._next_state[state,\
+      \ bit] = register & 0x3F\n                self._out_pair[state, bit, 0] = self._parity(\n\
+      \                    register & 0o171\n                )\n                self._out_pair[state,\
+      \ bit, 1] = self._parity(\n                    register & 0o133\n          \
+      \      )\n\n    def _viterbi_decode(self, coded):\n        coded = np.asarray(coded,\
+      \ dtype=np.uint8)\n        if len(coded) != self._uplink_coded_bits or len(coded)\
+      \ % 2:\n            return None\n\n        steps = len(coded) // 2\n       \
+      \ infinity = 1000000\n        metrics = np.full(64, infinity, dtype=np.int32)\n\
+      \        metrics[0] = 0\n        previous_state = np.zeros((steps, 64), dtype=np.uint8)\n\
+      \        previous_bit = np.zeros((steps, 64), dtype=np.uint8)\n\n        for\
+      \ index in range(steps):\n            received = coded[2 * index:2 * index +\
+      \ 2]\n            new_metrics = np.full(64, infinity, dtype=np.int32)\n    \
+      \        for state in range(64):\n                base_metric = int(metrics[state])\n\
+      \                if base_metric >= infinity:\n                    continue\n\
+      \                for bit in (0, 1):\n                    next_state = int(self._next_state[state,\
+      \ bit])\n                    expected = self._out_pair[state, bit]\n       \
+      \             branch = (\n                        int(expected[0] != received[0])\n\
+      \                        + int(expected[1] != received[1])\n               \
+      \     )\n                    candidate = base_metric + branch\n            \
+      \        if candidate < new_metrics[next_state]:\n                        new_metrics[next_state]\
+      \ = candidate\n                        previous_state[index, next_state] = state\n\
+      \                        previous_bit[index, next_state] = bit\n           \
+      \ metrics = new_metrics\n\n        if int(metrics[0]) >= infinity:\n       \
+      \     return None\n\n        decoded = np.zeros(steps, dtype=np.uint8)\n   \
+      \     state = 0\n        for index in range(steps - 1, -1, -1):\n          \
+      \  decoded[index] = previous_bit[index, state]\n            state = int(previous_state[index,\
+      \ state])\n        return decoded[:-6]\n\n    def _remember_key(self, key):\n\
+      \        if len(self._seen_order) >= self._seen_limit:\n            old_key\
+      \ = self._seen_order.popleft()\n            self._seen.discard(old_key)\n  \
+      \      self._seen_order.append(key)\n        self._seen.add(key)\n\n    def\
+      \ _store_record(self, body):\n        if not self._storage_path:\n         \
+      \   return\n        try:\n            directory = os.path.dirname(\n       \
+      \         os.path.abspath(self._storage_path)\n            )\n            if\
+      \ directory:\n                os.makedirs(directory, exist_ok=True)\n      \
+      \      record = struct.pack(\n                '>QH',\n                int(time.time()),\n\
+      \                len(body),\n            ) + body\n            with open(self._storage_path,\
+      \ 'ab') as handle:\n                handle.write(record)\n                handle.flush()\n\
+      \        except OSError as error:\n            print(\n                'TREVO\
+      \ storage error for {}: {}'.format(\n                    self._storage_path,\n\
+      \                    error,\n                )\n            )\n\n    def _accept_uplink(self,\
+      \ coded):\n        decoded_bits = self._viterbi_decode(coded)\n        if decoded_bits\
+      \ is None:\n            return\n        if len(decoded_bits) != 8 * self._uplink_body_bytes:\n\
+      \            return\n\n        body = np.packbits(\n            decoded_bits,\n\
+      \            bitorder='big',\n        ).tobytes()\n        protected = body[:-4]\n\
+      \        received_crc = struct.unpack('>I', body[-4:])[0]\n        calculated_crc\
+      \ = zlib.crc32(protected) & 0xFFFFFFFF\n        if received_crc != calculated_crc:\n\
+      \            return\n\n        try:\n            version, buoy_id, sequence,\
+      \ timestamp, length = (\n                struct.unpack('>BHHIB', protected[:10])\n\
+      \            )\n        except struct.error:\n            return\n        if\
+      \ version != 1 or length != self._payload_bytes:\n            return\n     \
+      \   if len(protected) != 10 + length:\n            return\n\n        key = (buoy_id,\
+      \ sequence, timestamp)\n        if key in self._seen:\n            return\n\
+      \        self._remember_key(key)\n        self._store_record(body)\n       \
+      \ self._relay_queue.append(body)\n        print(\n            'TREVO accepted\
+      \ buoy={} sequence={} timestamp={} '\n            'queue={}'.format(\n     \
+      \           buoy_id,\n                sequence,\n                timestamp,\n\
+      \                len(self._relay_queue),\n            )\n        )\n\n    def\
+      \ _process_bits(self, bits):\n        for raw_bit in bits:\n            bit\
+      \ = int(raw_bit) & 1\n            if self._collecting:\n                self._coded.append(bit\
+      \ ^ int(self._invert))\n                if len(self._coded) == self._uplink_coded_bits:\n\
+      \                    self._accept_uplink(self._coded)\n                    self._collecting\
+      \ = False\n                    self._coded = []\n                    self._search_register\
+      \ = 0\n                    self._search_count = 0\n                continue\n\
+      \n            self._search_register = (\n                (self._search_register\
+      \ << 1) | bit\n            ) & 0xFFFFFFFF\n            self._search_count =\
+      \ min(32, self._search_count + 1)\n            if self._search_count < 32:\n\
+      \                continue\n            if self._search_register == self.ASM:\n\
+      \                self._collecting = True\n                self._invert = False\n\
+      \                self._coded = []\n            elif self._search_register ==\
+      \ self.ASM_INVERTED:\n                self._collecting = True\n            \
+      \    self._invert = True\n                self._coded = []\n\n    @classmethod\n\
+      \    def _conv_encode(cls, bits):\n        state = 0\n        encoded = np.empty(2\
+      \ * len(bits), dtype=np.uint8)\n        for index, bit in enumerate(bits):\n\
+      \            state = ((state << 1) | int(bit)) & 0x7F\n            encoded[2\
+      \ * index] = cls._parity(state & 0o171)\n            encoded[2 * index + 1]\
+      \ = cls._parity(state & 0o133)\n        return encoded\n\n    def _select_relay_body(self):\n\
+      \        if self._active_relay is None and self._relay_queue:\n            self._active_relay\
+      \ = [\n                self._relay_queue.popleft(),\n                self._relay_repeats,\n\
+      \            ]\n\n        if self._active_relay is None:\n            return\
+      \ bytes(self._uplink_body_bytes), 0\n\n        body = self._active_relay[0]\n\
+      \        self._active_relay[1] -= 1\n        if self._active_relay[1] <= 0:\n\
+      \            self._active_relay = None\n        return body, 1\n\n    def _new_period(self):\n\
+      \        buoy_body, status = self._select_relay_body()\n        header = struct.pack(\n\
+      \            '>BHHIB',\n            1,\n            self._satellite_id,\n  \
+      \          self._relay_sequence,\n            int(time.time()) & 0xFFFFFFFF,\n\
+      \            status,\n        )\n        protected = header + buoy_body\n  \
+      \      crc = zlib.crc32(protected) & 0xFFFFFFFF\n        downlink_body = protected\
+      \ + struct.pack('>I', crc)\n\n        body_bits = np.unpackbits(\n         \
+      \   np.frombuffer(downlink_body, dtype=np.uint8),\n            bitorder='big',\n\
+      \        )\n        terminated = np.concatenate((\n            body_bits,\n\
+      \            np.zeros(6, dtype=np.uint8),\n        ))\n        coded = self._conv_encode(terminated)\n\
+      \        preamble = np.tile(\n            np.array([1, 0], dtype=np.uint8),\n\
+      \            32,\n        )\n        asm = np.unpackbits(\n            np.array([0x1A,\
+      \ 0xCF, 0xFC, 0x1D], dtype=np.uint8),\n            bitorder='big',\n       \
+      \ )\n        frame_bits = np.concatenate((preamble, asm, coded))\n        frame\
+      \ = np.packbits(frame_bits, bitorder='big')\n        if len(frame) != self._frame_bytes:\n\
+      \            raise RuntimeError('internal downlink frame-size mismatch')\n\n\
+      \        period = np.zeros(self._period_bytes, dtype=np.uint8)\n        period[:len(frame)]\
+      \ = frame\n        self._relay_sequence = (self._relay_sequence + 1) & 0xFFFF\n\
+      \        return period\n\n    def _emit_bytes(self, output):\n        produced\
+      \ = 0\n        requested = len(output)\n        while produced < requested:\n\
+      \            available = len(self._period) - self._period_offset\n         \
+      \   count = min(requested - produced, available)\n            output[produced:produced\
+      \ + count] = self._period[\n                self._period_offset:self._period_offset\
+      \ + count\n            ]\n            produced += count\n            self._period_offset\
+      \ += count\n            if self._period_offset == len(self._period):\n     \
+      \           self._period_offset = 0\n                self._period = self._new_period()\n\
+      \n    def forecast(self, noutput_items, ninput_items_required):\n        groups\
+      \ = max(\n            1,\n            (int(noutput_items) + self.RATE_NUMERATOR\
+      \ - 1)\n            // self.RATE_NUMERATOR,\n        )\n        ninput_items_required[0]\
+      \ = groups * self.RATE_DENOMINATOR\n\n    def general_work(self, input_items,\
+      \ output_items):\n        source = input_items[0]\n        output = output_items[0]\n\
+      \        groups = min(\n            len(source) // self.RATE_DENOMINATOR,\n\
+      \            len(output) // self.RATE_NUMERATOR,\n        )\n        if groups\
+      \ <= 0:\n            return 0\n\n        consumed = groups * self.RATE_DENOMINATOR\n\
+      \        produced = groups * self.RATE_NUMERATOR\n        self._process_bits(source[:consumed])\n\
+      \        self._emit_bytes(output[:produced])\n        self.consume(0, consumed)\n\
+      \        return produced\n"
+    affinity: ''
+    alias: ''
+    comment: Searches normal and inverted CCSDS ASM, hard-decodes the terminated K=7
+      code, checks CRC-32 and fields, logs unique packets, queues three relay copies,
+      and emits fixed packed downlink slots plus heartbeats.
+    downlink_bit_rate: downlink_bit_rate
+    downlink_frame_bytes: downlink_frame_bytes
+    downlink_period_s: downlink_period_s
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    payload_bytes: payload_bytes
+    relay_repeats: relay_repeats
+    satellite_id: satellite_id
+    storage_path: storage_path
+    uplink_bit_rate: uplink_symbol_rate
+  states:
+    _io_cache: ('TREVO Packet Validator + Store-and-Forward', 'blk', [('uplink_bit_rate',
+      '5000.0'), ('downlink_bit_rate', '250000.0'), ('downlink_period_s', '0.256'),
+      ('downlink_frame_bytes', '102'), ('payload_bytes', '16'), ('satellite_id', '1'),
+      ('relay_repeats', '3'), ('storage_path', "'./trevo_buoy_packets.bin'")], [('0',
+      'byte', 1)], [('0', 'byte', 1)], 'Validate/store buoy packets and create fixed
+      GMSK relay slots.', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [296, 828.0]
+    rotation: 0
+    state: enabled
+- name: filter_bpsk_matched_rrc
+  id: root_raised_cosine_filter
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha: rrc_alpha
+    comment: Matched RRC filter for the coherent buoy BPSK waveform.
+    decim: '1'
+    gain: '1'
+    interp: '1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    ntaps: int(11*rx_sps + 1)
+    samp_rate: rx_processing_rate
+    sym_rate: uplink_symbol_rate
+    type: fir_filter_ccf
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [864, 368.0]
+    rotation: 0
+    state: enabled
+- name: filter_uplink_channel
+  id: low_pass_filter
+  parameters:
+    affinity: ''
+    alias: ''
+    beta: '6.76'
+    comment: Selects the narrow buoy BPSK channel and reduces the rate to 50 kS/s.
+    cutoff_freq: '12000'
+    decim: rx_decimation
+    gain: '1'
+    interp: '1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samp_rate: samp_rate
+    type: fir_filter_ccf
+    width: '8000'
+    win: window.WIN_HAMMING
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [640, 392.0]
+    rotation: 0
+    state: enabled
+- name: iio_trevo_rx
+  id: iio_fmcomms2_source
+  parameters:
+    affinity: ''
+    alias: ''
+    bandwidth: rx_rf_bandwidth
+    bbdc: 'True'
+    buffer_size: '32768'
+    comment: 'TREVO AD9361 receive channel. URI local: means GNU Radio runs on the
+      payload''s own Linux system.'
+    filter: ''
+    filter_source: '''Auto'''
+    fpass: '0'
+    frequency: uplink_freq
+    fstop: '0'
+    gain1: '''slow_attack'''
+    gain2: '''manual'''
+    len_tag_key: '""'
+    manual_gain1: rx_gain
+    manual_gain2: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    quadrature: 'True'
+    rf_port_select: '''A_BALANCED'''
+    rfdc: 'True'
+    rx1_en: 'True'
+    rx2_en: 'False'
+    samplerate: samp_rate
+    type: fc32
+    uri: 'local:'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [32, 400.0]
+    rotation: 0
+    state: enabled
+- name: iio_trevo_tx
+  id: iio_fmcomms2_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    attenuation1: tx_attenuation
+    attenuation2: '89.75'
+    bandwidth: tx_rf_bandwidth
+    buffer_size: '32768'
+    comment: TREVO AD9361 TX1 at the nominal 2.25 GHz GMSK downlink frequency.
+    cyclic: 'False'
+    filter: ''
+    filter_source: '''Auto'''
+    fpass: '0'
+    frequency: downlink_freq
+    fstop: '0'
+    len_tag_key: '""'
+    rf_port_select: '''A'''
+    samplerate: samp_rate
+    tx1_en: 'True'
+    tx2_en: 'False'
+    type: fc32
+    uri: 'local:'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1624, 672.0]
+    rotation: 0
+    state: enabled
+- name: note_interface
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: 'INTEGRATION GATE: the Alen flight Linux/BSP must expose the AD9361 using
+      standard IIO devices and include GNU Radio 3.10 plus gr-iio. Confirm the exact
+      RF connector mapping and persistent storage mount with Alen Space.'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [560, 216.0]
+    rotation: 0
+    state: enabled
+- name: note_platform
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: 'TREVO EXECUTION MODEL: this headless GNU Radio application runs on the
+      Zynq UltraScale+ Linux processing system and accesses the AD9361 through local
+      libiio. It does not synthesize or replace Alen Space''s FPGA image.'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [552, 168.0]
+    rotation: 0
+    state: enabled
+- name: note_rf
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: 'FULL-DUPLEX RF: 401.5 MHz RX and 2.25 GHz TX require qualified filters,
+      antenna routing, isolation, and self-interference testing outside TREVO. Start
+      conducted into loads/attenuators; never radiate this bench graph.'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [560, 264.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [blocks_bpsk_real, '0', digital_bpsk_slicer, '0']
+- [blocks_downlink_amplitude, '0', iio_trevo_tx, '0']
+- [digital_bpsk_costas, '0', blocks_bpsk_real, '0']
+- [digital_bpsk_slicer, '0', epy_relay_processor, '0']
+- [digital_bpsk_symbol_sync, '0', digital_bpsk_costas, '0']
+- [digital_gmsk_downlink, '0', epy_downlink_burst_gate, '0']
+- [epy_doppler_corrector, '0', filter_uplink_channel, '0']
+- [epy_downlink_burst_gate, '0', blocks_downlink_amplitude, '0']
+- [epy_relay_processor, '0', digital_gmsk_downlink, '0']
+- [filter_bpsk_matched_rrc, '0', digital_bpsk_symbol_sync, '0']
+- [filter_uplink_channel, '0', filter_bpsk_matched_rrc, '0']
+- [iio_trevo_rx, '0', epy_doppler_corrector, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

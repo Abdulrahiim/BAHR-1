@@ -1,0 +1,12 @@
+# The mission concept proposal is submitted to SSA separately, not via this repository
+*.docx
+
+# Diagram source files; the rendered versions live in diagrams/
+*.todiagram
+
+# Generated simulation outputs
+*.csv
+*.jsonl
+*.bin
+poc_*.txt
+BAHR_lr_fhss_oqpsk_test_payload.txt

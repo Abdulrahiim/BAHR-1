@@ -1,0 +1,1512 @@
+options:
+  parameters:
+    author: BAHR Project
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: ''
+    copyright: ''
+    description: >-
+      Reproducible Monte Carlo comparison of four candidate LEO telemetry
+      waveforms: 401.5 MHz coherent BPSK, 900 MHz LoRa-style chirp spread
+      spectrum, 2.25 GHz GMSK, and an optional 3 GHz GMSK case. Every branch
+      receives the same information payload, terminated rate-1/2 K=7 code,
+      information-bit Eb/N0, radial velocity, and data-aided carrier
+      acquisition assumptions. The application reports cumulative BER, packet
+      error rate, carrier Doppler, and successfully delivered information rate.
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: leo_channel_comparison
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: 90 - BAHR LEO Channel Comparison
+    window_size: (1700,1000)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: comparison_rate
+  id: variable
+  parameters:
+    comment: Self-paced Monte Carlo display and CSV update rate in results per second.
+    value: '1.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 16.0]
+    rotation: 0
+    state: enabled
+- name: packets_per_update
+  id: variable
+  parameters:
+    comment: Number of common random packets tested in each update.
+    value: '4'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [160, 16.0]
+    rotation: 0
+    state: enabled
+- name: information_bits
+  id: variable
+  parameters:
+    comment: Common random information payload size before FEC.
+    value: '256'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [304, 16.0]
+    rotation: 0
+    state: enabled
+- name: random_seed
+  id: variable
+  parameters:
+    comment: Fixed seed makes runs repeatable for an SSA demonstration.
+    value: '20260726'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [448, 16.0]
+    rotation: 0
+    state: enabled
+- name: bpsk_carrier_hz
+  id: variable
+  parameters:
+    comment: Operational buoy uplink carrier.
+    value: '401500000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [568, 16.0]
+    rotation: 0
+    state: enabled
+- name: css_carrier_hz
+  id: variable
+  parameters:
+    comment: Candidate sub-GHz LoRa/CSS carrier.
+    value: '900000000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [704, 16.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_225_carrier_hz
+  id: variable
+  parameters:
+    comment: Selected TREVO downlink carrier.
+    value: '2250000000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [840, 16.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_300_carrier_hz
+  id: variable
+  parameters:
+    comment: Optional 3 GHz case proposed for comparison only.
+    value: '3000000000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1000, 16.0]
+    rotation: 0
+    state: enabled
+- name: bpsk_symbol_rate
+  id: variable
+  parameters:
+    comment: Matches 01_buoy_b210_bpsk_tx.grc.
+    value: '5000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1160, 16.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_symbol_rate
+  id: variable
+  parameters:
+    comment: Matches 02 and 03 GMSK downlink flowgraphs.
+    value: '250000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1304, 16.0]
+    rotation: 0
+    state: enabled
+- name: css_bandwidth_hz
+  id: variable
+  parameters:
+    comment: Representative LoRa/CSS channel bandwidth.
+    value: '125000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1456, 16.0]
+    rotation: 0
+    state: enabled
+- name: css_spreading_factor
+  id: variable
+  parameters:
+    comment: SF7 gives 128 chirp samples and 7 coded bits per CSS symbol.
+    value: '7'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 96.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_bt
+  id: variable
+  parameters:
+    comment: Must match the BT=0.5 TREVO downlink waveform.
+    value: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [168, 96.0]
+    rotation: 0
+    state: enabled
+- name: results_path
+  id: variable
+  parameters:
+    comment: One cumulative measurement row is appended after every update.
+    value: '"./leo_channel_comparison.csv"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [280, 96.0]
+    rotation: 0
+    state: enabled
+- name: ebn0_db
+  id: variable_qtgui_range
+  parameters:
+    comment: >-
+      Received information-bit Eb/N0 used by every branch. Changing this
+      control resets the cumulative statistics with the fixed random seed.
+    gui_hint: 0,0,1,1
+    label: Information-bit Eb/N0 (dB)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-6'
+    step: '0.5'
+    stop: '16'
+    value: '12'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [520, 96.0]
+    rotation: 0
+    state: enabled
+- name: radial_velocity_mps
+  id: variable_qtgui_range
+  parameters:
+    comment: >-
+      Shared satellite line-of-sight velocity. Positive means closing/
+      approaching and negative means receding; the magnitude is scaled by
+      each RF carrier.
+    gui_hint: 0,1,1,1
+    label: LEO radial velocity (m/s)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-7500'
+    step: '100'
+    stop: '7500'
+    value: '7500'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [792, 96.0]
+    rotation: 0
+    state: enabled
+- name: doppler_compensation
+  id: variable_qtgui_range
+  parameters:
+    comment: >-
+      Fraction of predicted Doppler removed before preamble acquisition.
+      Data-aided fine estimation handles the remaining constant offset.
+    gui_hint: 0,2,1,1
+    label: Predicted Doppler removed (fraction)
+    min_len: '320'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '0.005'
+    stop: '1'
+    value: '0.99'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1080, 96.0]
+    rotation: 0
+    state: enabled
+- name: note_fairness
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: >-
+      FAIRNESS MODEL: same 256 information bits, rate-1/2 terminated K=7
+      convolutional code (171/133 octal), information-bit Eb/N0, random packet
+      sequence, LEO radial velocity, ideal timing, and data-aided preamble
+      carrier acquisition. Independent AWGN realizations are statistically
+      equivalent, while the fixed seed makes every run repeatable.
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [520, 168.0]
+    rotation: 0
+    state: enabled
+- name: note_scope
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: >-
+      SCOPE: this isolates waveform, coding, rate, and carrier-Doppler effects
+      at equal received Eb/N0. It intentionally does not claim equal transmit
+      power: antenna gain, free-space loss, atmospheric loss, receiver noise
+      figure, polarization, fading, and implementation loss belong in the
+      mission link budget.
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [520, 232.0]
+    rotation: 0
+    state: enabled
+- name: note_css
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: >-
+      LORA/CSS LIMIT: the self-contained SF7/BW125 kHz branch implements the
+      defining cyclic-shift chirp waveform and FFT detector, but applies the
+      same BAHR K=7 code for a fair comparison. It is not byte-compatible with
+      Semtech LoRa framing, whitening, interleaving, or proprietary coding.
+      Hardware interoperability must be tested separately with a LoRa modem.
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [520, 296.0]
+    rotation: 0
+    state: enabled
+- name: epy_leo_comparison_engine
+  id: epy_block
+  parameters:
+    _source_code: |
+      import csv
+      import math
+      import os
+      import threading
+      import time
+
+      import numpy as np
+      from gnuradio import gr
+
+
+      class blk(gr.sync_block):
+          """Run a fair coded-waveform Monte Carlo comparison."""
+
+          SPEED_OF_LIGHT = 299792458.0
+          BRANCH_NAMES = (
+              'BPSK-401.5',
+              'CSS-900',
+              'GMSK-2.25',
+              'GMSK-3.00',
+          )
+          PREAMBLE_BITS = 64
+          CSS_PREAMBLE_SYMBOLS = 8
+          CODE_RATE = 0.5
+          BPSK_SPS = 8
+          GMSK_SPS = 4
+          TAIL_BITS = 6
+
+          def __init__(
+              self,
+              ebn0_db=8.0,
+              radial_velocity_mps=7500.0,
+              doppler_compensation=0.99,
+              comparison_rate=1.0,
+              packets_per_update=4,
+              information_bits=256,
+              random_seed=20260726,
+              bpsk_carrier_hz=401500000.0,
+              css_carrier_hz=900000000.0,
+              gmsk_225_carrier_hz=2250000000.0,
+              gmsk_300_carrier_hz=3000000000.0,
+              bpsk_symbol_rate=5000.0,
+              gmsk_symbol_rate=250000.0,
+              css_bandwidth_hz=125000.0,
+              css_spreading_factor=7,
+              gmsk_bt=0.5,
+              results_path='./leo_channel_comparison.csv',
+          ):
+              gr.sync_block.__init__(
+                  self,
+                  name='LEO Coded Waveform Comparison Engine',
+                  in_sig=None,
+                  out_sig=[np.float32] * 16,
+              )
+              self._lock = threading.RLock()
+              self._ebn0_db = float(ebn0_db)
+              self._radial_velocity_mps = float(radial_velocity_mps)
+              self._doppler_compensation = float(doppler_compensation)
+              self._comparison_rate = float(comparison_rate)
+              self._packets_per_update = int(packets_per_update)
+              self._information_bits = int(information_bits)
+              self._random_seed = int(random_seed)
+              self._carriers = np.array(
+                  [
+                      bpsk_carrier_hz,
+                      css_carrier_hz,
+                      gmsk_225_carrier_hz,
+                      gmsk_300_carrier_hz,
+                  ],
+                  dtype=np.float64,
+              )
+              self._bpsk_symbol_rate = float(bpsk_symbol_rate)
+              self._gmsk_symbol_rate = float(gmsk_symbol_rate)
+              self._css_bandwidth_hz = float(css_bandwidth_hz)
+              self._css_sf = int(css_spreading_factor)
+              self._gmsk_bt = float(gmsk_bt)
+              self._results_path = str(results_path)
+
+              self._validate_configuration()
+              self._build_trellis()
+              self._build_css_reference()
+              self._build_gmsk_filter()
+              self._reset_statistics()
+
+          def _validate_configuration(self):
+              if self._comparison_rate <= 0.0:
+                  raise ValueError('comparison_rate must be positive')
+              if self._packets_per_update <= 0:
+                  raise ValueError('packets_per_update must be positive')
+              if self._information_bits <= 0:
+                  raise ValueError('information_bits must be positive')
+              if not 0.0 <= self._doppler_compensation <= 1.0:
+                  raise ValueError(
+                      'doppler_compensation must be between zero and one'
+                  )
+              if (
+                  self._bpsk_symbol_rate <= 0.0
+                  or self._gmsk_symbol_rate <= 0.0
+                  or self._css_bandwidth_hz <= 0.0
+              ):
+                  raise ValueError('all waveform rates must be positive')
+              if not 5 <= self._css_sf <= 12:
+                  raise ValueError('CSS spreading factor must be 5 through 12')
+              if not 0.1 <= self._gmsk_bt <= 1.0:
+                  raise ValueError('GMSK BT must be between 0.1 and 1.0')
+              if np.any(self._carriers <= 0.0):
+                  raise ValueError('all carrier frequencies must be positive')
+
+          @staticmethod
+          def _parity(value):
+              return bin(int(value)).count('1') & 1
+
+          def _build_trellis(self):
+              self._next_state = np.empty((64, 2), dtype=np.uint8)
+              self._out_pair = np.empty((64, 2, 2), dtype=np.uint8)
+              for state in range(64):
+                  for bit in (0, 1):
+                      register = ((state << 1) | bit) & 0x7F
+                      self._next_state[state, bit] = register & 0x3F
+                      self._out_pair[state, bit, 0] = self._parity(
+                          register & 0o171
+                      )
+                      self._out_pair[state, bit, 1] = self._parity(
+                          register & 0o133
+                      )
+
+          def _build_css_reference(self):
+              self._css_size = 1 << self._css_sf
+              self._css_index = np.arange(
+                  self._css_size,
+                  dtype=np.float64,
+              )
+              self._css_upchirp = np.exp(
+                  1j
+                  * math.pi
+                  * self._css_index
+                  * self._css_index
+                  / self._css_size
+              )
+              self._css_weights = (
+                  1 << np.arange(self._css_sf - 1, -1, -1)
+              ).astype(np.int64)
+
+          def _build_gmsk_filter(self):
+              span_symbols = 4
+              time_axis = np.arange(
+                  -span_symbols * self.GMSK_SPS / 2,
+                  span_symbols * self.GMSK_SPS / 2 + 1,
+                  dtype=np.float64,
+              ) / self.GMSK_SPS
+              alpha = (
+                  math.sqrt(math.log(2.0))
+                  / (2.0 * math.pi * self._gmsk_bt)
+              )
+              taps = np.exp(-0.5 * (time_axis / alpha) ** 2)
+              self._gmsk_taps = taps / np.sum(taps)
+
+          def _reset_statistics(self):
+              self._rng_bits = np.random.default_rng(self._random_seed)
+              self._rng_channels = [
+                  np.random.default_rng(
+                      self._random_seed + 1000 * (index + 1)
+                  )
+                  for index in range(4)
+              ]
+              self._bit_errors = np.zeros(4, dtype=np.int64)
+              self._bit_totals = np.zeros(4, dtype=np.int64)
+              self._packet_errors = np.zeros(4, dtype=np.int64)
+              self._packet_totals = np.zeros(4, dtype=np.int64)
+              self._updates = 0
+              self._storage_error_reported = False
+              # A reset, including initial construction, schedules an
+              # immediate result instead of waiting for the first period.
+              self._next_update_time = time.monotonic()
+
+          def _reset_if_changed(self, attribute, value):
+              with self._lock:
+                  if getattr(self, attribute) != value:
+                      setattr(self, attribute, value)
+                      self._validate_configuration()
+                      self._reset_statistics()
+
+          def set_ebn0_db(self, value):
+              self._reset_if_changed('_ebn0_db', float(value))
+
+          def set_radial_velocity_mps(self, value):
+              self._reset_if_changed(
+                  '_radial_velocity_mps',
+                  float(value),
+              )
+
+          def set_doppler_compensation(self, value):
+              self._reset_if_changed(
+                  '_doppler_compensation',
+                  float(value),
+              )
+
+          def set_comparison_rate(self, value):
+              self._reset_if_changed('_comparison_rate', float(value))
+
+          def _conv_encode(self, information):
+              terminated = np.concatenate(
+                  (
+                      np.asarray(information, dtype=np.uint8),
+                      np.zeros(self.TAIL_BITS, dtype=np.uint8),
+                  )
+              )
+              state = 0
+              encoded = np.empty(2 * len(terminated), dtype=np.uint8)
+              for index, bit in enumerate(terminated):
+                  state = ((state << 1) | int(bit)) & 0x7F
+                  encoded[2 * index] = self._parity(state & 0o171)
+                  encoded[2 * index + 1] = self._parity(
+                      state & 0o133
+                  )
+              return encoded
+
+          def _viterbi_decode(self, coded):
+              coded = np.asarray(coded, dtype=np.uint8)
+              if len(coded) % 2:
+                  return None
+
+              steps = len(coded) // 2
+              infinity = 1000000
+              metrics = np.full(64, infinity, dtype=np.int32)
+              metrics[0] = 0
+              previous_state = np.zeros((steps, 64), dtype=np.uint8)
+              previous_bit = np.zeros((steps, 64), dtype=np.uint8)
+
+              for index in range(steps):
+                  received = coded[2 * index:2 * index + 2]
+                  new_metrics = np.full(64, infinity, dtype=np.int32)
+                  for state in range(64):
+                      base_metric = int(metrics[state])
+                      if base_metric >= infinity:
+                          continue
+                      for bit in (0, 1):
+                          next_state = int(self._next_state[state, bit])
+                          expected = self._out_pair[state, bit]
+                          branch = (
+                              int(expected[0] != received[0])
+                              + int(expected[1] != received[1])
+                          )
+                          candidate = base_metric + branch
+                          if candidate < new_metrics[next_state]:
+                              new_metrics[next_state] = candidate
+                              previous_state[index, next_state] = state
+                              previous_bit[index, next_state] = bit
+                  metrics = new_metrics
+
+              if int(metrics[0]) >= infinity:
+                  return None
+
+              decoded = np.zeros(steps, dtype=np.uint8)
+              state = 0
+              for index in range(steps - 1, -1, -1):
+                  decoded[index] = previous_bit[index, state]
+                  state = int(previous_state[index, state])
+              return decoded[:-self.TAIL_BITS]
+
+          @staticmethod
+          def _channel(
+              waveform,
+              ebn0_db,
+              sample_rate,
+              residual_doppler_hz,
+              rng,
+          ):
+              sample_index = np.arange(len(waveform), dtype=np.float64)
+              initial_phase = rng.uniform(-math.pi, math.pi)
+              rotation = np.exp(
+                  1j
+                  * (
+                      initial_phase
+                      + 2.0
+                      * math.pi
+                      * residual_doppler_hz
+                      * sample_index
+                      / sample_rate
+                  )
+              )
+              noise_density = 10.0 ** (-float(ebn0_db) / 10.0)
+              noise_sigma = math.sqrt(noise_density / 2.0)
+              noise = noise_sigma * (
+                  rng.standard_normal(len(waveform))
+                  + 1j * rng.standard_normal(len(waveform))
+              )
+              return waveform * rotation + noise
+
+          @staticmethod
+          def _estimate_omega(received_preamble, reference_preamble):
+              product = (
+                  received_preamble
+                  * np.conj(reference_preamble)
+              )
+              fft_size = 1
+              target = max(256, 16 * len(product))
+              while fft_size < target:
+                  fft_size <<= 1
+              magnitude = np.abs(np.fft.fft(product, fft_size))
+              peak = int(np.argmax(magnitude))
+              left = magnitude[(peak - 1) % fft_size]
+              center = magnitude[peak]
+              right = magnitude[(peak + 1) % fft_size]
+              denominator = left - 2.0 * center + right
+              if abs(denominator) < 1e-30:
+                  correction = 0.0
+              else:
+                  correction = 0.5 * (left - right) / denominator
+                  correction = float(np.clip(correction, -0.5, 0.5))
+              signed_peak = (
+                  peak if peak < fft_size // 2 else peak - fft_size
+              )
+              return (
+                  2.0
+                  * math.pi
+                  * (signed_peak + correction)
+                  / fft_size
+              )
+
+          def _bpsk_receive(self, coded, residual_doppler_hz, rng):
+              preamble = np.tile(
+                  np.array([1, 0], dtype=np.uint8),
+                  self.PREAMBLE_BITS // 2,
+              )
+              transmit_bits = np.concatenate((preamble, coded))
+              symbols = 1.0 - 2.0 * transmit_bits.astype(np.float64)
+              amplitude = math.sqrt(self.CODE_RATE / self.BPSK_SPS)
+              waveform = np.repeat(symbols, self.BPSK_SPS) * amplitude
+              preamble_samples = self.PREAMBLE_BITS * self.BPSK_SPS
+              reference = waveform[:preamble_samples]
+              sample_rate = (
+                  self._bpsk_symbol_rate * self.BPSK_SPS
+              )
+              received = self._channel(
+                  waveform,
+                  self._ebn0_db,
+                  sample_rate,
+                  residual_doppler_hz,
+                  rng,
+              )
+              omega = self._estimate_omega(
+                  received[:preamble_samples],
+                  reference,
+              )
+              sample_index = np.arange(len(received), dtype=np.float64)
+              corrected = received * np.exp(-1j * omega * sample_index)
+
+              preamble_signs = (
+                  1.0 - 2.0 * preamble.astype(np.float64)
+              )
+              coherent_preamble = (
+                  corrected[:preamble_samples].reshape(
+                      self.PREAMBLE_BITS,
+                      self.BPSK_SPS,
+                  )
+                  * preamble_signs[:, None]
+              ).sum(axis=1)
+              phase = float(np.angle(np.sum(coherent_preamble)))
+              loop_frequency = 0.0
+              loop_alpha = 0.18
+              loop_beta = 0.006
+              decisions = np.empty(len(coded), dtype=np.uint8)
+              payload = corrected[preamble_samples:].reshape(
+                  len(coded),
+                  self.BPSK_SPS,
+              )
+              for index, segment in enumerate(payload):
+                  statistic = np.sum(segment) * np.exp(-1j * phase)
+                  decision = 1.0 if statistic.real >= 0.0 else -1.0
+                  decisions[index] = 0 if decision > 0.0 else 1
+                  error = float(np.angle(statistic * decision))
+                  loop_frequency += loop_beta * error
+                  phase += loop_frequency + loop_alpha * error
+              return decisions
+
+          def _gmsk_modulate(self, bits):
+              nrz = 1.0 - 2.0 * np.asarray(
+                  bits,
+                  dtype=np.float64,
+              )
+              rectangular = np.repeat(nrz, self.GMSK_SPS)
+              shaped = np.convolve(
+                  rectangular,
+                  self._gmsk_taps,
+                  mode='same',
+              )
+              phase = np.cumsum(
+                  (math.pi / (2.0 * self.GMSK_SPS)) * shaped
+              )
+              amplitude = math.sqrt(self.CODE_RATE / self.GMSK_SPS)
+              return np.exp(1j * phase) * amplitude
+
+          def _gmsk_receive(self, coded, residual_doppler_hz, rng):
+              preamble = np.tile(
+                  np.array([1, 0], dtype=np.uint8),
+                  self.PREAMBLE_BITS // 2,
+              )
+              transmit_bits = np.concatenate((preamble, coded))
+              waveform = self._gmsk_modulate(transmit_bits)
+              preamble_samples = self.PREAMBLE_BITS * self.GMSK_SPS
+              reference = waveform[:preamble_samples]
+              sample_rate = (
+                  self._gmsk_symbol_rate * self.GMSK_SPS
+              )
+              received = self._channel(
+                  waveform,
+                  self._ebn0_db,
+                  sample_rate,
+                  residual_doppler_hz,
+                  rng,
+              )
+              omega = self._estimate_omega(
+                  received[:preamble_samples],
+                  reference,
+              )
+              sample_index = np.arange(len(received), dtype=np.float64)
+              corrected = received * np.exp(-1j * omega * sample_index)
+              differential = np.empty(len(corrected), dtype=np.float64)
+              differential[0] = 0.0
+              differential[1:] = np.angle(
+                  corrected[1:] * np.conj(corrected[:-1])
+              )
+              metrics = differential.reshape(
+                  len(transmit_bits),
+                  self.GMSK_SPS,
+              ).sum(axis=1)
+              return (
+                  metrics[self.PREAMBLE_BITS:] < 0.0
+              ).astype(np.uint8)
+
+          def _css_receive(self, coded, residual_doppler_hz, rng):
+              padding = (-len(coded)) % self._css_sf
+              padded = np.concatenate(
+                  (
+                      coded,
+                      np.zeros(padding, dtype=np.uint8),
+                  )
+              )
+              groups = padded.reshape(-1, self._css_sf)
+              payload_symbols = (
+                  groups * self._css_weights
+              ).sum(axis=1).astype(np.int64)
+              symbols = np.concatenate(
+                  (
+                      np.zeros(
+                          self.CSS_PREAMBLE_SYMBOLS,
+                          dtype=np.int64,
+                      ),
+                      payload_symbols,
+                  )
+              )
+              amplitude = math.sqrt(
+                  self._css_sf * self.CODE_RATE / self._css_size
+              )
+              waveform = np.concatenate(
+                  [
+                      self._css_upchirp
+                      * np.exp(
+                          1j
+                          * 2.0
+                          * math.pi
+                          * int(symbol)
+                          * self._css_index
+                          / self._css_size
+                      )
+                      for symbol in symbols
+                  ]
+              ) * amplitude
+              preamble_samples = (
+                  self.CSS_PREAMBLE_SYMBOLS * self._css_size
+              )
+              reference = (
+                  np.tile(
+                      self._css_upchirp,
+                      self.CSS_PREAMBLE_SYMBOLS,
+                  )
+                  * amplitude
+              )
+              received = self._channel(
+                  waveform,
+                  self._ebn0_db,
+                  self._css_bandwidth_hz,
+                  residual_doppler_hz,
+                  rng,
+              )
+              omega = self._estimate_omega(
+                  received[:preamble_samples],
+                  reference,
+              )
+              sample_index = np.arange(len(received), dtype=np.float64)
+              corrected = received * np.exp(-1j * omega * sample_index)
+              payload = corrected[preamble_samples:].reshape(
+                  len(payload_symbols),
+                  self._css_size,
+              )
+              dechirped = payload * np.conj(self._css_upchirp)
+              spectrum = np.fft.fft(dechirped, axis=1)
+              detected_symbols = np.argmax(
+                  np.abs(spectrum),
+                  axis=1,
+              ).astype(np.int64)
+              detected_groups = (
+                  (
+                      detected_symbols[:, None]
+                      & self._css_weights[None, :]
+                  )
+                  > 0
+              ).astype(np.uint8)
+              return detected_groups.reshape(-1)[:len(coded)]
+
+          def _record_result(self, branch, decoded, information):
+              self._packet_totals[branch] += 1
+              self._bit_totals[branch] += len(information)
+              if decoded is None or len(decoded) != len(information):
+                  errors = len(information)
+              else:
+                  errors = int(np.count_nonzero(decoded != information))
+              self._bit_errors[branch] += errors
+              if errors:
+                  self._packet_errors[branch] += 1
+
+          def _raw_doppler(self):
+              return (
+                  self._carriers
+                  * self._radial_velocity_mps
+                  / self.SPEED_OF_LIGHT
+              )
+
+          def _nominal_information_rates(self, coded_length):
+              bpsk_airtime = (
+                  self.PREAMBLE_BITS + coded_length
+              ) / self._bpsk_symbol_rate
+              gmsk_airtime = (
+                  self.PREAMBLE_BITS + coded_length
+              ) / self._gmsk_symbol_rate
+              css_payload_symbols = int(
+                  math.ceil(coded_length / self._css_sf)
+              )
+              css_airtime = (
+                  self.CSS_PREAMBLE_SYMBOLS + css_payload_symbols
+              ) * self._css_size / self._css_bandwidth_hz
+              return np.array(
+                  [
+                      self._information_bits / bpsk_airtime,
+                      self._information_bits / css_airtime,
+                      self._information_bits / gmsk_airtime,
+                      self._information_bits / gmsk_airtime,
+                  ],
+                  dtype=np.float64,
+              )
+
+          def _append_csv(
+              self,
+              ber_percent,
+              per_percent,
+              doppler_khz,
+              goodput_kbps,
+          ):
+              if not self._results_path:
+                  return
+              try:
+                  absolute_path = os.path.abspath(self._results_path)
+                  directory = os.path.dirname(absolute_path)
+                  if directory:
+                      os.makedirs(directory, exist_ok=True)
+                  needs_header = (
+                      not os.path.exists(absolute_path)
+                      or os.path.getsize(absolute_path) == 0
+                  )
+                  with open(
+                      absolute_path,
+                      'a',
+                      newline='',
+                      encoding='utf-8',
+                  ) as handle:
+                      writer = csv.writer(handle)
+                      if needs_header:
+                          header = [
+                              'unix_time',
+                              'ebn0_db',
+                              'radial_velocity_mps',
+                              'doppler_compensation',
+                              'packets_per_branch',
+                          ]
+                          for name in self.BRANCH_NAMES:
+                              header.extend(
+                                  [
+                                      name + '_ber_percent',
+                                      name + '_per_percent',
+                                      name + '_doppler_khz',
+                                      name + '_goodput_kbps',
+                                  ]
+                              )
+                          writer.writerow(header)
+                      row = [
+                          '{:.6f}'.format(time.time()),
+                          '{:.3f}'.format(self._ebn0_db),
+                          '{:.3f}'.format(self._radial_velocity_mps),
+                          '{:.6f}'.format(self._doppler_compensation),
+                          int(self._packet_totals[0]),
+                      ]
+                      for branch in range(4):
+                          row.extend(
+                              [
+                                  '{:.9f}'.format(ber_percent[branch]),
+                                  '{:.9f}'.format(per_percent[branch]),
+                                  '{:.9f}'.format(doppler_khz[branch]),
+                                  '{:.9f}'.format(goodput_kbps[branch]),
+                              ]
+                          )
+                      writer.writerow(row)
+              except OSError as error:
+                  if not self._storage_error_reported:
+                      print(
+                          'LEO comparison CSV error for {}: {}'.format(
+                              self._results_path,
+                              error,
+                          )
+                      )
+                      self._storage_error_reported = True
+
+          def _run_update(self):
+              raw_doppler = self._raw_doppler()
+              residual_doppler = raw_doppler * (
+                  1.0 - self._doppler_compensation
+              )
+
+              for _ in range(self._packets_per_update):
+                  information = self._rng_bits.integers(
+                      0,
+                      2,
+                      self._information_bits,
+                      dtype=np.uint8,
+                  )
+                  coded = self._conv_encode(information)
+
+                  hard_bpsk = self._bpsk_receive(
+                      coded,
+                      residual_doppler[0],
+                      self._rng_channels[0],
+                  )
+                  hard_css = self._css_receive(
+                      coded,
+                      residual_doppler[1],
+                      self._rng_channels[1],
+                  )
+                  hard_gmsk_225 = self._gmsk_receive(
+                      coded,
+                      residual_doppler[2],
+                      self._rng_channels[2],
+                  )
+                  hard_gmsk_300 = self._gmsk_receive(
+                      coded,
+                      residual_doppler[3],
+                      self._rng_channels[3],
+                  )
+                  hard_results = (
+                      hard_bpsk,
+                      hard_css,
+                      hard_gmsk_225,
+                      hard_gmsk_300,
+                  )
+                  for branch, hard_bits in enumerate(hard_results):
+                      decoded = self._viterbi_decode(hard_bits)
+                      self._record_result(
+                          branch,
+                          decoded,
+                          information,
+                      )
+
+              ber_percent = (
+                  100.0
+                  * self._bit_errors
+                  / np.maximum(self._bit_totals, 1)
+              )
+              per_percent = (
+                  100.0
+                  * self._packet_errors
+                  / np.maximum(self._packet_totals, 1)
+              )
+              doppler_khz = raw_doppler / 1000.0
+              coded_length = 2 * (
+                  self._information_bits + self.TAIL_BITS
+              )
+              nominal_rates = self._nominal_information_rates(
+                  coded_length
+              )
+              goodput_kbps = (
+                  nominal_rates
+                  * (1.0 - per_percent / 100.0)
+                  / 1000.0
+              )
+              self._updates += 1
+              self._append_csv(
+                  ber_percent,
+                  per_percent,
+                  doppler_khz,
+                  goodput_kbps,
+              )
+              if self._updates == 1 or self._updates % 10 == 0:
+                  summary = ' | '.join(
+                      '{} BER={:.3f}% PER={:.2f}%'.format(
+                          self.BRANCH_NAMES[index],
+                          ber_percent[index],
+                          per_percent[index],
+                      )
+                      for index in range(4)
+                  )
+                  print(
+                      'LEO Eb/N0={:.1f} dB velocity={:.0f} m/s: {}'.format(
+                          self._ebn0_db,
+                          self._radial_velocity_mps,
+                          summary,
+                      )
+                  )
+              return (
+                  ber_percent,
+                  per_percent,
+                  doppler_khz,
+                  goodput_kbps,
+              )
+
+          def work(self, input_items, output_items):
+              if any(len(output) == 0 for output in output_items):
+                  return 0
+
+              # This block is a self-paced source. It deliberately does not
+              # depend on a Null Source/Throttle scheduler chain, which can
+              # stall at sub-sample rates on some GNU Radio/Windows builds.
+              delay = self._next_update_time - time.monotonic()
+              if delay > 0.0:
+                  time.sleep(delay)
+
+              update_started = time.monotonic()
+              with self._lock:
+                  metrics = self._run_update()
+                  flattened = np.concatenate(metrics)
+                  for port, value in enumerate(flattened):
+                      output_items[port][0] = np.float32(value)
+                  self._next_update_time = (
+                      update_started + 1.0 / self._comparison_rate
+                  )
+              return 1
+    affinity: ''
+    alias: ''
+    bpsk_carrier_hz: bpsk_carrier_hz
+    bpsk_symbol_rate: bpsk_symbol_rate
+    comment: >-
+      Self-paced complex-baseband Monte Carlo source; its first result is
+      immediate and later results follow comparison_rate. Ports 0-3 are
+      decoded BER percent, 4-7 are packet-error percent, 8-11 are signed raw
+      Doppler in kHz, and 12-15 are successful information goodput in kbit/s.
+    css_bandwidth_hz: css_bandwidth_hz
+    css_carrier_hz: css_carrier_hz
+    css_spreading_factor: css_spreading_factor
+    comparison_rate: comparison_rate
+    doppler_compensation: doppler_compensation
+    ebn0_db: ebn0_db
+    gmsk_225_carrier_hz: gmsk_225_carrier_hz
+    gmsk_300_carrier_hz: gmsk_300_carrier_hz
+    gmsk_bt: gmsk_bt
+    gmsk_symbol_rate: gmsk_symbol_rate
+    information_bits: information_bits
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    packets_per_update: packets_per_update
+    radial_velocity_mps: radial_velocity_mps
+    random_seed: random_seed
+    results_path: results_path
+  states:
+    _io_cache: >-
+      ('LEO Coded Waveform Comparison Engine', 'blk',
+      [('ebn0_db', '8.0'), ('radial_velocity_mps', '7500.0'),
+      ('doppler_compensation', '0.99'), ('comparison_rate', '1.0'),
+      ('packets_per_update', '4'),
+      ('information_bits', '256'), ('random_seed', '20260726'),
+      ('bpsk_carrier_hz', '401500000.0'),
+      ('css_carrier_hz', '900000000.0'),
+      ('gmsk_225_carrier_hz', '2250000000.0'),
+      ('gmsk_300_carrier_hz', '3000000000.0'),
+      ('bpsk_symbol_rate', '5000.0'),
+      ('gmsk_symbol_rate', '250000.0'),
+      ('css_bandwidth_hz', '125000.0'),
+      ('css_spreading_factor', '7'), ('gmsk_bt', '0.5'),
+      ('results_path', "'./leo_channel_comparison.csv'")],
+      [],
+      [('0', 'float', 1), ('1', 'float', 1), ('2', 'float', 1),
+      ('3', 'float', 1), ('4', 'float', 1), ('5', 'float', 1),
+      ('6', 'float', 1), ('7', 'float', 1), ('8', 'float', 1),
+      ('9', 'float', 1), ('10', 'float', 1), ('11', 'float', 1),
+      ('12', 'float', 1), ('13', 'float', 1), ('14', 'float', 1),
+      ('15', 'float', 1)],
+      'Run a fair coded-waveform Monte Carlo comparison.', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [480, 408.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_ber_numbers
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'False'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "dark green")
+    color3: ("white", "magenta")
+    color4: ("white", "dark red")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: Cumulative decoded information-bit error rate.
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 1,0,1,1
+    label1: BPSK 401.5
+    label10: ''
+    label2: CSS 900
+    label3: GMSK 2.25
+    label4: GMSK 3.00
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '100'
+    min: '0'
+    name: '"Decoded BER"'
+    nconnections: '4'
+    type: float
+    unit1: '%'
+    unit10: ''
+    unit2: '%'
+    unit3: '%'
+    unit4: '%'
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [872, 400.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_per_numbers
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'False'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "dark green")
+    color3: ("white", "magenta")
+    color4: ("white", "dark red")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: Cumulative packet error rate; any wrong information bit fails a packet.
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 1,1,1,1
+    label1: BPSK 401.5
+    label10: ''
+    label2: CSS 900
+    label3: GMSK 2.25
+    label4: GMSK 3.00
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '100'
+    min: '0'
+    name: '"Packet Error Rate"'
+    nconnections: '4'
+    type: float
+    unit1: '%'
+    unit10: ''
+    unit2: '%'
+    unit3: '%'
+    unit4: '%'
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1080, 400.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_doppler_numbers
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'False'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "dark green")
+    color3: ("white", "magenta")
+    color4: ("white", "dark red")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: Signed carrier Doppler before predicted correction.
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 1,2,1,1
+    label1: BPSK 401.5
+    label10: ''
+    label2: CSS 900
+    label3: GMSK 2.25
+    label4: GMSK 3.00
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '80'
+    min: '-80'
+    name: '"Raw LEO Doppler"'
+    nconnections: '4'
+    type: float
+    unit1: kHz
+    unit10: ''
+    unit2: kHz
+    unit3: kHz
+    unit4: kHz
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1288, 400.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_goodput_numbers
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'False'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "dark green")
+    color3: ("white", "magenta")
+    color4: ("white", "dark red")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: Payload information rate multiplied by the measured packet success rate.
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_NONE
+    gui_hint: 2,2,1,1
+    label1: BPSK 401.5
+    label10: ''
+    label2: CSS 900
+    label3: GMSK 2.25
+    label4: GMSK 3.00
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '120'
+    min: '0'
+    name: '"Delivered Goodput"'
+    nconnections: '4'
+    type: float
+    unit1: kb/s
+    unit10: ''
+    unit2: kb/s
+    unit3: kb/s
+    unit4: kb/s
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1288, 560.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_per_history
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: dark green
+    color3: magenta
+    color4: dark red
+    color5: cyan
+    color6: black
+    color7: yellow
+    color8: gray
+    color9: green
+    comment: Cumulative PER history; controls reset the statistics.
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 2,0,1,2
+    label1: BPSK 401.5
+    label10: Signal 10
+    label2: CSS 900
+    label3: GMSK 2.25
+    label4: GMSK 3.00
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"Cumulative Packet Error Rate"'
+    nconnections: '4'
+    size: '120'
+    srate: comparison_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '50'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.5'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '2'
+    width4: '2'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Packet Error Rate
+    ymax: '100'
+    ymin: '0'
+    yunit: '%'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1032, 648.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [epy_leo_comparison_engine, '0', qtgui_ber_numbers, '0']
+- [epy_leo_comparison_engine, '1', qtgui_ber_numbers, '1']
+- [epy_leo_comparison_engine, '2', qtgui_ber_numbers, '2']
+- [epy_leo_comparison_engine, '3', qtgui_ber_numbers, '3']
+- [epy_leo_comparison_engine, '4', qtgui_per_numbers, '0']
+- [epy_leo_comparison_engine, '5', qtgui_per_numbers, '1']
+- [epy_leo_comparison_engine, '6', qtgui_per_numbers, '2']
+- [epy_leo_comparison_engine, '7', qtgui_per_numbers, '3']
+- [epy_leo_comparison_engine, '4', qtgui_per_history, '0']
+- [epy_leo_comparison_engine, '5', qtgui_per_history, '1']
+- [epy_leo_comparison_engine, '6', qtgui_per_history, '2']
+- [epy_leo_comparison_engine, '7', qtgui_per_history, '3']
+- [epy_leo_comparison_engine, '8', qtgui_doppler_numbers, '0']
+- [epy_leo_comparison_engine, '9', qtgui_doppler_numbers, '1']
+- [epy_leo_comparison_engine, '10', qtgui_doppler_numbers, '2']
+- [epy_leo_comparison_engine, '11', qtgui_doppler_numbers, '3']
+- [epy_leo_comparison_engine, '12', qtgui_goodput_numbers, '0']
+- [epy_leo_comparison_engine, '13', qtgui_goodput_numbers, '1']
+- [epy_leo_comparison_engine, '14', qtgui_goodput_numbers, '2']
+- [epy_leo_comparison_engine, '15', qtgui_goodput_numbers, '3']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

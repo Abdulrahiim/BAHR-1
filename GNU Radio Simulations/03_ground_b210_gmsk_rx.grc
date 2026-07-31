@@ -1,0 +1,920 @@
+options:
+  parameters:
+    author: BAHR Project
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: ''
+    copyright: ''
+    description: >-
+      Ground-station receiver for the BAHR TREVO relay downlink. A USRP B210
+      receives the nominal 2.25 GHz, 250 ksymbol/s, BT=0.5 GMSK waveform at
+      1 MS/s. The graph removes predicted residual Doppler, channel-filters
+      and demodulates GMSK, detects the fixed relay frame, hard-decodes the
+      terminated rate-1/2 K=7 convolutional code, validates both CRC-32
+      layers, rejects heartbeat frames, suppresses repeated relay copies,
+      and appends recovered buoy telemetry as JSON Lines.
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: ground_b210_gmsk_rx
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: 03 - BAHR Ground B210 GMSK Receiver
+    window_size: (1500,900)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: Must match the TREVO GMSK transmitter complex sample rate.
+    value: '1000000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 16.0]
+    rotation: 0
+    state: enabled
+- name: center_freq
+  id: variable
+  parameters:
+    comment: Nominal TREVO-to-ground downlink center frequency.
+    value: '2250000000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [160, 16.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_sps
+  id: variable
+  parameters:
+    comment: Must match 02_trevo_bpsk_to_gmsk_relay.grc.
+    value: '4'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [296, 16.0]
+    rotation: 0
+    state: enabled
+- name: symbol_rate
+  id: variable
+  parameters:
+    comment: GMSK information-symbol rate.
+    value: samp_rate/gmsk_sps
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [408, 16.0]
+    rotation: 0
+    state: enabled
+- name: gmsk_bt
+  id: variable
+  parameters:
+    comment: Documentation value; transmitter Gaussian BT product.
+    value: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [536, 16.0]
+    rotation: 0
+    state: enabled
+- name: rx_rf_bandwidth
+  id: variable
+  parameters:
+    comment: B210 analog receive bandwidth for the 250 ksymbol/s GMSK signal.
+    value: '600000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [648, 16.0]
+    rotation: 0
+    state: enabled
+- name: channel_cutoff
+  id: variable
+  parameters:
+    comment: Complex-baseband GMSK channel-filter passband edge.
+    value: '250000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [792, 16.0]
+    rotation: 0
+    state: enabled
+- name: channel_transition
+  id: variable
+  parameters:
+    comment: Channel-filter transition width; stopband begins below Nyquist.
+    value: '100000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [928, 16.0]
+    rotation: 0
+    state: enabled
+- name: downlink_coded_bits
+  id: variable
+  parameters:
+    comment: 2 x (44 protected bytes x 8 + 6 zero termination bits).
+    value: '716'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1088, 16.0]
+    rotation: 0
+    state: enabled
+- name: payload_bytes
+  id: variable
+  parameters:
+    comment: Fixed buoy application payload length.
+    value: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1240, 16.0]
+    rotation: 0
+    state: enabled
+- name: expected_satellite_id
+  id: variable
+  parameters:
+    comment: Expected 16-bit TREVO relay identifier; use -1 to accept any ID.
+    value: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1360, 16.0]
+    rotation: 0
+    state: enabled
+- name: storage_path
+  id: variable
+  parameters:
+    comment: >-
+      Append-only output. Each valid unique buoy packet is one human-readable
+      JSON object. Change to an absolute ground-station data path for service.
+    value: '"./ground_received_buoys.jsonl"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 96.0]
+    rotation: 0
+    state: enabled
+- name: rx_gain
+  id: variable_qtgui_range
+  parameters:
+    comment: >-
+      B210 manual RX gain. Begin low on conducted tests, then set from the
+      measured ground-station noise floor and link budget.
+    gui_hint: 0,0,1,1
+    label: B210 RX gain (dB)
+    min_len: '260'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '1'
+    stop: '76'
+    value: '40'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [288, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_doppler_hz
+  id: variable_qtgui_range
+  parameters:
+    comment: >-
+      Received-minus-nominal offset in hertz. Enter the predicted pass Doppler;
+      the software applies the opposite rotation. The +/-75 kHz range covers
+      expected LEO shift at 2.25 GHz plus normal bench oscillator error.
+    gui_hint: 0,1,1,1
+    label: Predicted RX Doppler (Hz)
+    min_len: '320'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-75000'
+    step: '100'
+    stop: '75000'
+    value: '0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [544, 96.0]
+    rotation: 0
+    state: enabled
+- name: note_frame
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: >-
+      RELAY FRAME: 64-bit 0xAA preamble | 32-bit ASM 0x1ACFFC1D |
+      716 coded bits | 4 packed-byte pad bits. The decoded 44 bytes contain
+      a 10-byte relay header, the complete 30-byte buoy frame, and CRC-32.
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [848, 96.0]
+    rotation: 0
+    state: enabled
+- name: note_operation
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: >-
+      OPERATION: update Doppler continuously from predicted range rate. The
+      GUI slider is for integration and manual acquisition; a pass controller
+      may call set_downlink_doppler_hz() on the generated top block.
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [848, 152.0]
+    rotation: 0
+    state: enabled
+- name: note_safety
+  id: note
+  parameters:
+    alias: ''
+    comment: ''
+    note: >-
+      RF SAFETY: for conducted tests use a 50-ohm load and enough attenuation
+      to keep the B210 input below -15 dBm. Do not connect the TREVO/B210
+      transmit output directly to this receiver input.
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [848, 208.0]
+    rotation: 0
+    state: enabled
+- name: uhd_ground_b210_source
+  id: uhd_usrp_source
+  parameters:
+    affinity: ''
+    alias: ''
+    ant0: '"RX2"'
+    bw0: rx_rf_bandwidth
+    center_freq0: center_freq
+    clock_rate: '0'
+    clock_source0: internal
+    comment: >-
+      Ground USRP B210 channel A, RX2 input. Use an external 10 MHz/PPS source
+      only after changing the clock/time settings to match installed hardware.
+    dc_offs0: 0+0j
+    dc_offs_enb0: auto
+    dev_addr: '"type=b200"'
+    dev_args: ''
+    gain0: rx_gain
+    gain_type0: default
+    iq_imbal0: 0+0j
+    iq_imbal_enb0: auto
+    lo_export0: 'False'
+    lo_source0: internal
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    nchan: '1'
+    num_mboards: '1'
+    otw: sc16
+    rx_agc0: Disabled
+    samp_rate: samp_rate
+    sd_spec0: '"A:A"'
+    show_lo_controls: 'False'
+    start_time: '-1.0'
+    stream_args: ''
+    stream_chans: '[]'
+    sync: none
+    time_source0: ''
+    type: fc32
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [32, 344.0]
+    rotation: 0
+    state: enabled
+- name: epy_downlink_doppler_corrector
+  id: epy_block
+  parameters:
+    _source_code: |
+      import math
+
+      import numpy as np
+      from gnuradio import gr
+
+
+      class blk(gr.sync_block):
+          """Remove predicted received-minus-nominal downlink Doppler."""
+
+          def __init__(self, sample_rate=1000000.0, doppler_hz=0.0):
+              gr.sync_block.__init__(
+                  self,
+                  name='Ground Predicted Doppler Corrector',
+                  in_sig=[np.complex64],
+                  out_sig=[np.complex64],
+              )
+              self._phase = 0.0
+              self._sample_rate = float(sample_rate)
+              self._doppler_hz = float(doppler_hz)
+              self._update_omega()
+
+          def _update_omega(self):
+              if self._sample_rate <= 0.0:
+                  raise ValueError('sample_rate must be positive')
+              self._omega = (
+                  -2.0 * math.pi * self._doppler_hz / self._sample_rate
+              )
+
+          def set_sample_rate(self, sample_rate):
+              self._sample_rate = float(sample_rate)
+              self._update_omega()
+
+          def set_doppler_hz(self, doppler_hz):
+              self._doppler_hz = float(doppler_hz)
+              self._update_omega()
+
+          def work(self, input_items, output_items):
+              source = input_items[0]
+              output = output_items[0]
+              count = min(len(source), len(output))
+              if count == 0:
+                  return 0
+
+              phase = self._phase + self._omega * np.arange(
+                  count,
+                  dtype=np.float64,
+              )
+              output[:count] = source[:count] * np.exp(1j * phase)
+              self._phase = (
+                  self._phase + self._omega * count + math.pi
+              ) % (2.0 * math.pi) - math.pi
+              return count
+    affinity: ''
+    alias: ''
+    comment: >-
+      Coarse correction before channel selection and GMSK demodulation.
+      Positive input means the received carrier is above the nominal carrier.
+    doppler_hz: downlink_doppler_hz
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    sample_rate: samp_rate
+  states:
+    _io_cache: >-
+      ('Ground Predicted Doppler Corrector', 'blk',
+      [('sample_rate', '1000000.0'), ('doppler_hz', '0.0')],
+      [('0', 'complex', 1)], [('0', 'complex', 1)],
+      'Remove predicted received-minus-nominal downlink Doppler.', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [288, 344.0]
+    rotation: 0
+    state: enabled
+- name: filter_downlink_channel
+  id: low_pass_filter
+  parameters:
+    affinity: ''
+    alias: ''
+    beta: '6.76'
+    comment: Selects the 250 ksymbol/s GMSK downlink at the full 1 MS/s rate.
+    cutoff_freq: channel_cutoff
+    decim: '1'
+    gain: '1'
+    interp: '1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samp_rate: samp_rate
+    type: fir_filter_ccf
+    width: channel_transition
+    win: window.WIN_HAMMING
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [568, 344.0]
+    rotation: 0
+    state: enabled
+- name: digital_ground_gmsk_demod
+  id: digital_gmsk_demod
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: >-
+      Standard GNU Radio GMSK discriminator and symbol synchronizer. Output is
+      one unpacked hard bit per byte at 250 kbit/s.
+    freq_error: '0'
+    gain_mu: '0.175'
+    log: 'False'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    mu: '0.5'
+    omega_relative_limit: '0.01'
+    samples_per_symbol: gmsk_sps
+    verbose: 'False'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [824, 344.0]
+    rotation: 0
+    state: enabled
+- name: epy_ground_frame_decoder
+  id: epy_block
+  parameters:
+    _source_code: |
+      import json
+      import os
+      import struct
+      import time
+      import zlib
+      from collections import deque
+
+      import numpy as np
+      from gnuradio import gr
+
+
+      class blk(gr.sync_block):
+          """Recover, validate, deduplicate, and store TREVO relay frames."""
+
+          ASM = 0x1ACFFC1D
+          PREAMBLE_BITS = 64
+          ASM_BITS = 32
+          HEADER_BITS = PREAMBLE_BITS + ASM_BITS
+          OUTER_HEADER_BYTES = 10
+          BUOY_HEADER_BYTES = 10
+          CRC_BYTES = 4
+          TAIL_BITS = 6
+
+          def __init__(
+              self,
+              coded_bits=716,
+              payload_bytes=16,
+              expected_satellite_id=1,
+              storage_path='./ground_received_buoys.jsonl',
+              preamble_max_errors=16,
+              asm_max_errors=2,
+          ):
+              gr.sync_block.__init__(
+                  self,
+                  name='Ground Relay Frame Decoder',
+                  in_sig=[np.uint8],
+                  out_sig=None,
+              )
+
+              self._coded_bits = int(coded_bits)
+              self._payload_bytes = int(payload_bytes)
+              self._expected_satellite_id = int(expected_satellite_id)
+              self._storage_path = str(storage_path)
+              self._preamble_max_errors = int(preamble_max_errors)
+              self._asm_max_errors = int(asm_max_errors)
+
+              self._buoy_body_bytes = (
+                  self.BUOY_HEADER_BYTES
+                  + self._payload_bytes
+                  + self.CRC_BYTES
+              )
+              self._outer_packet_bytes = (
+                  self.OUTER_HEADER_BYTES
+                  + self._buoy_body_bytes
+                  + self.CRC_BYTES
+              )
+              required_coded_bits = (
+                  2 * (8 * self._outer_packet_bytes + self.TAIL_BITS)
+              )
+              if self._coded_bits != required_coded_bits:
+                  raise ValueError(
+                      'coded_bits does not match the fixed relay frame'
+                  )
+              if not 0 <= self._preamble_max_errors <= 32:
+                  raise ValueError('invalid preamble error threshold')
+              if not 0 <= self._asm_max_errors <= 4:
+                  raise ValueError('invalid ASM error threshold')
+
+              self._preamble = np.tile(
+                  np.array([1, 0], dtype=np.uint8),
+                  self.PREAMBLE_BITS // 2,
+              )
+              self._asm = np.unpackbits(
+                  np.array([0x1A, 0xCF, 0xFC, 0x1D], dtype=np.uint8),
+                  bitorder='big',
+              )
+              self._history = deque(maxlen=self.HEADER_BITS)
+              self._collecting = False
+              self._invert = False
+              self._coded = []
+
+              self._seen = set()
+              self._seen_order = deque()
+              self._seen_limit = 4096
+              self._sync_count = 0
+              self._heartbeat_count = 0
+              self._accepted_count = 0
+              self._outer_crc_failures = 0
+              self._inner_crc_failures = 0
+              self._build_trellis()
+
+          @staticmethod
+          def _parity(value):
+              return bin(int(value)).count('1') & 1
+
+          def _build_trellis(self):
+              self._next_state = np.empty((64, 2), dtype=np.uint8)
+              self._out_pair = np.empty((64, 2, 2), dtype=np.uint8)
+              for state in range(64):
+                  for bit in (0, 1):
+                      register = ((state << 1) | bit) & 0x7F
+                      self._next_state[state, bit] = register & 0x3F
+                      self._out_pair[state, bit, 0] = self._parity(
+                          register & 0o171
+                      )
+                      self._out_pair[state, bit, 1] = self._parity(
+                          register & 0o133
+                      )
+
+          def _viterbi_decode(self, coded):
+              coded = np.asarray(coded, dtype=np.uint8)
+              if len(coded) != self._coded_bits or len(coded) % 2:
+                  return None
+
+              steps = len(coded) // 2
+              infinity = 1000000
+              metrics = np.full(64, infinity, dtype=np.int32)
+              metrics[0] = 0
+              previous_state = np.zeros((steps, 64), dtype=np.uint8)
+              previous_bit = np.zeros((steps, 64), dtype=np.uint8)
+
+              for index in range(steps):
+                  received = coded[2 * index:2 * index + 2]
+                  new_metrics = np.full(64, infinity, dtype=np.int32)
+                  for state in range(64):
+                      base_metric = int(metrics[state])
+                      if base_metric >= infinity:
+                          continue
+                      for bit in (0, 1):
+                          next_state = int(self._next_state[state, bit])
+                          expected = self._out_pair[state, bit]
+                          branch = (
+                              int(expected[0] != received[0])
+                              + int(expected[1] != received[1])
+                          )
+                          candidate = base_metric + branch
+                          if candidate < new_metrics[next_state]:
+                              new_metrics[next_state] = candidate
+                              previous_state[index, next_state] = state
+                              previous_bit[index, next_state] = bit
+                  metrics = new_metrics
+
+              if int(metrics[0]) >= infinity:
+                  return None
+
+              decoded = np.zeros(steps, dtype=np.uint8)
+              state = 0
+              for index in range(steps - 1, -1, -1):
+                  decoded[index] = previous_bit[index, state]
+                  state = int(previous_state[index, state])
+              return decoded[:-self.TAIL_BITS]
+
+          def _remember_key(self, key):
+              if len(self._seen_order) >= self._seen_limit:
+                  old_key = self._seen_order.popleft()
+                  self._seen.discard(old_key)
+              self._seen_order.append(key)
+              self._seen.add(key)
+
+          def _store_record(self, record):
+              if not self._storage_path:
+                  return True
+              try:
+                  directory = os.path.dirname(
+                      os.path.abspath(self._storage_path)
+                  )
+                  if directory:
+                      os.makedirs(directory, exist_ok=True)
+                  with open(
+                      self._storage_path,
+                      'a',
+                      encoding='utf-8',
+                  ) as handle:
+                      handle.write(
+                          json.dumps(
+                              record,
+                              sort_keys=True,
+                              separators=(',', ':'),
+                          )
+                          + '\n'
+                      )
+                      handle.flush()
+                  return True
+              except OSError as error:
+                  print(
+                      'Ground storage error for {}: {}'.format(
+                          self._storage_path,
+                          error,
+                      )
+                  )
+                  return False
+
+          def _accept_downlink(self, coded):
+              decoded_bits = self._viterbi_decode(coded)
+              if decoded_bits is None:
+                  return
+              if len(decoded_bits) != 8 * self._outer_packet_bytes:
+                  return
+
+              packet = np.packbits(
+                  decoded_bits,
+                  bitorder='big',
+              ).tobytes()
+              outer_protected = packet[:-self.CRC_BYTES]
+              received_outer_crc = struct.unpack(
+                  '>I',
+                  packet[-self.CRC_BYTES:],
+              )[0]
+              calculated_outer_crc = (
+                  zlib.crc32(outer_protected) & 0xFFFFFFFF
+              )
+              if received_outer_crc != calculated_outer_crc:
+                  self._outer_crc_failures += 1
+                  return
+
+              try:
+                  (
+                      relay_version,
+                      satellite_id,
+                      relay_sequence,
+                      relay_timestamp,
+                      status,
+                  ) = struct.unpack(
+                      '>BHHIB',
+                      outer_protected[:self.OUTER_HEADER_BYTES],
+                  )
+              except struct.error:
+                  return
+
+              if relay_version != 1:
+                  return
+              if (
+                  self._expected_satellite_id >= 0
+                  and satellite_id != self._expected_satellite_id
+              ):
+                  return
+              if status not in (0, 1):
+                  return
+
+              buoy_body = outer_protected[self.OUTER_HEADER_BYTES:]
+              if len(buoy_body) != self._buoy_body_bytes:
+                  return
+              if status == 0:
+                  self._heartbeat_count += 1
+                  if (
+                      self._heartbeat_count == 1
+                      or self._heartbeat_count % 64 == 0
+                  ):
+                      print(
+                          'Ground heartbeat satellite={} relay_sequence={} '
+                          'total={}'.format(
+                              satellite_id,
+                              relay_sequence,
+                              self._heartbeat_count,
+                          )
+                      )
+                  return
+
+              buoy_protected = buoy_body[:-self.CRC_BYTES]
+              received_buoy_crc = struct.unpack(
+                  '>I',
+                  buoy_body[-self.CRC_BYTES:],
+              )[0]
+              calculated_buoy_crc = (
+                  zlib.crc32(buoy_protected) & 0xFFFFFFFF
+              )
+              if received_buoy_crc != calculated_buoy_crc:
+                  self._inner_crc_failures += 1
+                  return
+
+              try:
+                  (
+                      buoy_version,
+                      buoy_id,
+                      buoy_sequence,
+                      buoy_timestamp,
+                      length,
+                  ) = struct.unpack(
+                      '>BHHIB',
+                      buoy_protected[:self.BUOY_HEADER_BYTES],
+                  )
+              except struct.error:
+                  return
+              if buoy_version != 1 or length != self._payload_bytes:
+                  return
+              payload = buoy_protected[self.BUOY_HEADER_BYTES:]
+              if len(payload) != length:
+                  return
+
+              key = (buoy_id, buoy_sequence, buoy_timestamp)
+              if key in self._seen:
+                  return
+
+              record = {
+                  'ground_receive_unix': time.time(),
+                  'satellite_id': satellite_id,
+                  'relay_sequence': relay_sequence,
+                  'relay_tx_unix': relay_timestamp,
+                  'buoy_id': buoy_id,
+                  'buoy_sequence': buoy_sequence,
+                  'buoy_tx_unix': buoy_timestamp,
+                  'payload_hex': payload.hex(),
+                  'buoy_frame_hex': buoy_body.hex(),
+                  'outer_crc32': '{:08x}'.format(received_outer_crc),
+                  'buoy_crc32': '{:08x}'.format(received_buoy_crc),
+              }
+              if not self._store_record(record):
+                  return
+
+              self._remember_key(key)
+              self._accepted_count += 1
+              print(
+                  'Ground accepted buoy={} sequence={} satellite={} '
+                  'relay_sequence={} total={}'.format(
+                      buoy_id,
+                      buoy_sequence,
+                      satellite_id,
+                      relay_sequence,
+                      self._accepted_count,
+                  )
+              )
+
+          def _try_sync(self):
+              if len(self._history) != self.HEADER_BITS:
+                  return False
+              header = np.fromiter(
+                  self._history,
+                  dtype=np.uint8,
+                  count=self.HEADER_BITS,
+              )
+              preamble = header[:self.PREAMBLE_BITS]
+              asm = header[self.PREAMBLE_BITS:]
+              normal_preamble_errors = int(
+                  np.count_nonzero(preamble != self._preamble)
+              )
+              normal_asm_errors = int(
+                  np.count_nonzero(asm != self._asm)
+              )
+              inverted_preamble_errors = int(
+                  np.count_nonzero(preamble == self._preamble)
+              )
+              inverted_asm_errors = int(
+                  np.count_nonzero(asm == self._asm)
+              )
+
+              candidates = []
+              if (
+                  normal_preamble_errors <= self._preamble_max_errors
+                  and normal_asm_errors <= self._asm_max_errors
+              ):
+                  candidates.append((
+                      normal_preamble_errors + normal_asm_errors,
+                      False,
+                  ))
+              if (
+                  inverted_preamble_errors <= self._preamble_max_errors
+                  and inverted_asm_errors <= self._asm_max_errors
+              ):
+                  candidates.append((
+                      inverted_preamble_errors + inverted_asm_errors,
+                      True,
+                  ))
+              if not candidates:
+                  return False
+
+              _, self._invert = min(candidates, key=lambda item: item[0])
+              self._collecting = True
+              self._coded = []
+              self._history.clear()
+              self._sync_count += 1
+              return True
+
+          def _process_bits(self, bits):
+              for raw_bit in bits:
+                  bit = int(raw_bit) & 1
+                  if self._collecting:
+                      self._coded.append(bit ^ int(self._invert))
+                      if len(self._coded) == self._coded_bits:
+                          self._accept_downlink(self._coded)
+                          self._collecting = False
+                          self._coded = []
+                          self._history.clear()
+                      continue
+
+                  self._history.append(bit)
+                  self._try_sync()
+
+          def work(self, input_items, output_items):
+              source = input_items[0]
+              self._process_bits(source)
+              return len(source)
+    affinity: ''
+    alias: ''
+    asm_max_errors: '2'
+    coded_bits: downlink_coded_bits
+    comment: >-
+      Requires the alternating 64-bit preamble plus ASM, accepts normal or
+      inverted polarity, Viterbi-decodes K=7 generators 171/133 octal, checks
+      relay and embedded-buoy CRC-32 values, ignores heartbeats, deduplicates
+      the three relay copies, and stores one JSON line per unique buoy frame.
+    expected_satellite_id: expected_satellite_id
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    payload_bytes: payload_bytes
+    preamble_max_errors: '16'
+    storage_path: storage_path
+  states:
+    _io_cache: >-
+      ('Ground Relay Frame Decoder', 'blk',
+      [('coded_bits', '716'), ('payload_bytes', '16'),
+      ('expected_satellite_id', '1'),
+      ('storage_path', "'./ground_received_buoys.jsonl'"),
+      ('preamble_max_errors', '16'), ('asm_max_errors', '2')],
+      [('0', 'byte', 1)], [],
+      'Recover, validate, deduplicate, and store TREVO relay frames.', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1080, 344.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_downlink_monitor
+  id: qtgui_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    bw: samp_rate
+    comment: >-
+      Corrected and channel-filtered complex GMSK signal. Use the spectrum and
+      waterfall to center the burst before relying on packet statistics.
+    fc: center_freq
+    fftsize: '4096'
+    gui_hint: 1,0,2,2
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"BAHR 2.25 GHz TREVO GMSK Downlink"'
+    plotconst: 'True'
+    plotfreq: 'True'
+    plottime: 'True'
+    plotwaterfall: 'True'
+    rate: '10'
+    showports: 'False'
+    showrf: 'True'
+    type: complex
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [824, 552.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [uhd_ground_b210_source, '0', epy_downlink_doppler_corrector, '0']
+- [epy_downlink_doppler_corrector, '0', filter_downlink_channel, '0']
+- [filter_downlink_channel, '0', digital_ground_gmsk_demod, '0']
+- [filter_downlink_channel, '0', qtgui_downlink_monitor, '0']
+- [digital_ground_gmsk_demod, '0', epy_ground_frame_decoder, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

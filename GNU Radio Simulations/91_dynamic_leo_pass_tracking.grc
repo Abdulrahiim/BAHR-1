@@ -1,0 +1,1510 @@
+options:
+  parameters:
+    author: BAHR Project
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    copyright: ''
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: dynamic_leo_pass_tracking
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: 91 - SARI-II Dynamic LEO Pass Tracking
+    window_size: (1900,1100)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: sample_rate
+  id: variable
+  parameters:
+    value: '1000000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 16.0]
+    rotation: 0
+    state: enabled
+- name: altitude_km
+  id: variable
+  parameters:
+    value: '550.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [152, 16.0]
+    rotation: 0
+    state: enabled
+- name: tracking_bandwidth_hz
+  id: variable
+  parameters:
+    value: '25.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [280, 16.0]
+    rotation: 0
+    state: enabled
+- name: packet_period_s
+  id: variable
+  parameters:
+    value: '0.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [448, 16.0]
+    rotation: 0
+    state: enabled
+- name: random_seed
+  id: variable
+  parameters:
+    value: '20260728'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [584, 16.0]
+    rotation: 0
+    state: enabled
+- name: report_path
+  id: variable
+  parameters:
+    value: '"./poc_dynamic_leo_pass.csv"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [720, 16.0]
+    rotation: 0
+    state: enabled
+- name: time_scale
+  id: variable_qtgui_range
+  parameters:
+    gui_hint: 0,0,1,1
+    label: Pass time acceleration
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '1'
+    step: '1'
+    stop: '180'
+    value: '60'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [872, 16.0]
+    rotation: 0
+    state: enabled
+- name: peak_radial_velocity_mps
+  id: variable_qtgui_range
+  parameters:
+    gui_hint: 0,1,1,1
+    label: Radial velocity stress peak (m/s)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '100'
+    stop: '7600'
+    value: '7600'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1040, 16.0]
+    rotation: 0
+    state: enabled
+- name: doppler_compensation
+  id: variable_qtgui_range
+  parameters:
+    gui_hint: 0,2,1,1
+    label: Predicted Doppler removed
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '0.005'
+    stop: '1'
+    value: '0.995'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1216, 16.0]
+    rotation: 0
+    state: enabled
+- name: oscillator_ppm
+  id: variable_qtgui_range
+  parameters:
+    gui_hint: 0,3,1,1
+    label: Receiver oscillator error (ppm)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-10'
+    step: '0.1'
+    stop: '10'
+    value: '0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1392, 16.0]
+    rotation: 0
+    state: enabled
+- name: uplink_zenith_ebn0_db
+  id: variable_qtgui_range
+  parameters:
+    gui_hint: 0,4,1,1
+    label: Uplink zenith Eb/N0 (dB)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-5'
+    step: '0.5'
+    stop: '25'
+    value: '12'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1568, 16.0]
+    rotation: 0
+    state: enabled
+- name: downlink_zenith_ebn0_db
+  id: variable_qtgui_range
+  parameters:
+    gui_hint: 0,5,1,1
+    label: Downlink zenith Eb/N0 (dB)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-5'
+    step: '0.5'
+    stop: '30'
+    value: '17'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1744, 16.0]
+    rotation: 0
+    state: enabled
+- name: epy_leo_pass_engine
+  id: epy_block
+  parameters:
+    _source_code: |
+      import csv
+      import math
+      import os
+      import sys
+      import threading
+      import time
+
+      import numpy as np
+      from gnuradio import gr
+
+
+      class blk(gr.sync_block):
+          SPEED_OF_LIGHT = 299792458.0
+          EARTH_RADIUS_M = 6371000.0
+          EARTH_MU = 3.986004418e14
+          UPLINK_CARRIER_HZ = 868300000.0
+          DOWNLINK_CARRIER_HZ = 2250000000.0
+          LR_FHSS_GRID_HZ = 3900.0
+          LR_FHSS_DEVIATION_HZ = 122.0
+          LR_FHSS_HOP_SECONDS = 0.1024
+          LR_FHSS_CODED_RATE = 488.28125
+          OQPSK_SYMBOL_RATE = 250000.0
+          OQPSK_SPS = 4
+
+          def __init__(
+              self,
+              sample_rate=1000000.0,
+              altitude_km=550.0,
+              tracking_bandwidth_hz=25.0,
+              packet_period_s=0.5,
+              random_seed=20260728,
+              report_path='./poc_dynamic_leo_pass.csv',
+              time_scale=60.0,
+              peak_radial_velocity_mps=7600.0,
+              doppler_compensation=0.995,
+              oscillator_ppm=0.0,
+              uplink_zenith_ebn0_db=12.0,
+              downlink_zenith_ebn0_db=17.0,
+          ):
+              gr.sync_block.__init__(
+                  self,
+                  name='Dynamic LEO Pass and Receiver Tracking Engine',
+                  in_sig=None,
+                  out_sig=(
+                      [np.complex64, np.complex64]
+                      + [np.float32] * 20
+                  ),
+              )
+              self._lock = threading.RLock()
+              self._sample_rate = float(sample_rate)
+              self._altitude_km = float(altitude_km)
+              self._tracking_bandwidth_hz = float(
+                  tracking_bandwidth_hz
+              )
+              self._packet_period_s = float(packet_period_s)
+              self._random_seed = int(random_seed)
+              self._report_requested = str(report_path)
+              self._time_scale = float(time_scale)
+              self._peak_radial_velocity_mps = float(
+                  peak_radial_velocity_mps
+              )
+              self._doppler_compensation = float(
+                  doppler_compensation
+              )
+              self._oscillator_ppm = float(oscillator_ppm)
+              self._uplink_zenith_ebn0_db = float(
+                  uplink_zenith_ebn0_db
+              )
+              self._downlink_zenith_ebn0_db = float(
+                  downlink_zenith_ebn0_db
+              )
+              self._validate()
+              self._build_orbit()
+              self._resolve_path()
+              self._reset_pass()
+
+          def _validate(self):
+              if self._sample_rate < 300000.0:
+                  raise ValueError('sample rate must be at least 300 kS/s')
+              if not 300.0 <= self._altitude_km <= 2000.0:
+                  raise ValueError('altitude must be 300 through 2000 km')
+              if self._tracking_bandwidth_hz <= 0.0:
+                  raise ValueError('tracking bandwidth must be positive')
+              if self._packet_period_s <= 0.0:
+                  raise ValueError('packet period must be positive')
+              if not 1.0 <= self._time_scale <= 180.0:
+                  raise ValueError('time scale must be 1 through 180')
+              if not 0.0 <= self._peak_radial_velocity_mps <= 7600.0:
+                  raise ValueError('radial stress peak must be 0 through 7600')
+              if not 0.0 <= self._doppler_compensation <= 1.0:
+                  raise ValueError('doppler compensation must be 0 through 1')
+
+          def _build_orbit(self):
+              altitude_m = self._altitude_km * 1000.0
+              self._orbit_radius_m = (
+                  self.EARTH_RADIUS_M + altitude_m
+              )
+              self._orbit_rate_rad_s = math.sqrt(
+                  self.EARTH_MU / self._orbit_radius_m ** 3
+              )
+              self._horizon_angle_rad = math.acos(
+                  self.EARTH_RADIUS_M / self._orbit_radius_m
+              )
+              self._pass_duration_s = (
+                  2.0
+                  * self._horizon_angle_rad
+                  / self._orbit_rate_rad_s
+              )
+              horizon_state = self._physical_geometry(
+                  self._pass_duration_s
+              )
+              horizon_radial = abs(horizon_state[3])
+              if horizon_radial <= 0.0:
+                  self._radial_scale = 1.0
+              else:
+                  self._radial_scale = (
+                      self._peak_radial_velocity_mps
+                      / horizon_radial
+                  )
+
+          def _resolve_path(self):
+              expanded = os.path.expanduser(self._report_requested)
+              if os.path.isabs(expanded):
+                  self._report_path = expanded
+              else:
+                  script_dir = os.path.dirname(
+                      os.path.abspath(sys.argv[0])
+                  )
+                  self._report_path = os.path.abspath(
+                      os.path.join(script_dir, expanded)
+                  )
+
+          def _reset_pass(self):
+              self._rng = np.random.default_rng(self._random_seed)
+              self._pass_time_s = 0.0
+              self._absolute_sample = 0
+              self._uplink_phase = 0.0
+              self._downlink_phase = 0.0
+              self._uplink_track_hz = 0.0
+              self._downlink_track_hz = 0.0
+              self._last_packet_time = -1e30
+              self._uplink_packets = 0
+              self._downlink_packets = 0
+              self._uplink_failures = 0
+              self._downlink_failures = 0
+              self._uplink_crc = 0
+              self._downlink_crc = 0
+              self._shadow_up_db = 0.0
+              self._shadow_down_db = 0.0
+              self._csv_ready = False
+              self._metrics = np.zeros(20, dtype=np.float32)
+
+          def _reset_if_changed(
+              self,
+              attribute,
+              value,
+              rebuild_orbit=False,
+          ):
+              with self._lock:
+                  if getattr(self, attribute) == value:
+                      return
+                  old = getattr(self, attribute)
+                  setattr(self, attribute, value)
+                  try:
+                      self._validate()
+                  except Exception:
+                      setattr(self, attribute, old)
+                      raise
+                  if rebuild_orbit:
+                      self._build_orbit()
+                  self._reset_pass()
+
+          def set_time_scale(self, value):
+              self._reset_if_changed('_time_scale', float(value))
+
+          def set_peak_radial_velocity_mps(self, value):
+              self._reset_if_changed(
+                  '_peak_radial_velocity_mps',
+                  float(value),
+                  True,
+              )
+
+          def set_doppler_compensation(self, value):
+              self._reset_if_changed(
+                  '_doppler_compensation',
+                  float(value),
+              )
+
+          def set_oscillator_ppm(self, value):
+              self._reset_if_changed('_oscillator_ppm', float(value))
+
+          def set_uplink_zenith_ebn0_db(self, value):
+              self._reset_if_changed(
+                  '_uplink_zenith_ebn0_db',
+                  float(value),
+              )
+
+          def set_downlink_zenith_ebn0_db(self, value):
+              self._reset_if_changed(
+                  '_downlink_zenith_ebn0_db',
+                  float(value),
+              )
+
+          def _physical_geometry(self, pass_time_s):
+              bounded = min(
+                  max(float(pass_time_s), 0.0),
+                  self._pass_duration_s,
+              )
+              theta = (
+                  -self._horizon_angle_rad
+                  + self._orbit_rate_rad_s * bounded
+              )
+              radius = self._orbit_radius_m
+              earth = self.EARTH_RADIUS_M
+              cosine = math.cos(theta)
+              sine = math.sin(theta)
+              slant = math.sqrt(
+                  radius * radius
+                  + earth * earth
+                  - 2.0 * radius * earth * cosine
+              )
+              elevation = math.asin(
+                  min(
+                      1.0,
+                      max(
+                          -1.0,
+                          (radius * cosine - earth) / slant,
+                      ),
+                  )
+              )
+              range_rate = (
+                  radius
+                  * earth
+                  * sine
+                  * self._orbit_rate_rad_s
+                  / slant
+              )
+              closing_velocity = -range_rate
+              return theta, slant, elevation, closing_velocity
+
+          def _geometry(self, pass_time_s):
+              physical = self._physical_geometry(pass_time_s)
+              radial = physical[3] * self._radial_scale
+              delta = 0.05
+              before = self._physical_geometry(
+                  max(0.0, pass_time_s - delta)
+              )[3] * self._radial_scale
+              after = self._physical_geometry(
+                  min(
+                      self._pass_duration_s,
+                      pass_time_s + delta,
+                  )
+              )[3] * self._radial_scale
+              denominator = (
+                  min(self._pass_duration_s, pass_time_s + delta)
+                  - max(0.0, pass_time_s - delta)
+              )
+              acceleration = (
+                  0.0
+                  if denominator <= 0.0
+                  else (after - before) / denominator
+              )
+              return (
+                  physical[1],
+                  math.degrees(physical[2]),
+                  radial,
+                  acceleration,
+              )
+
+          @staticmethod
+          def _fspl_db(range_m, carrier_hz):
+              return 20.0 * math.log10(
+                  4.0 * math.pi * range_m * carrier_hz
+                  / blk.SPEED_OF_LIGHT
+              )
+
+          @staticmethod
+          def _ber_from_ebn0(ebn0_db, coding_gain_db):
+              linear = 10.0 ** (
+                  (float(ebn0_db) + float(coding_gain_db)) / 10.0
+              )
+              return 0.5 * math.erfc(math.sqrt(max(linear, 0.0)))
+
+          def _ensure_csv(self):
+              if self._csv_ready:
+                  return
+              directory = os.path.dirname(self._report_path)
+              if directory:
+                  os.makedirs(directory, exist_ok=True)
+              with open(
+                  self._report_path,
+                  'w',
+                  newline='',
+                  encoding='utf-8',
+              ) as handle:
+                  csv.writer(handle).writerow((
+                      'unix_time',
+                      'pass_time_s',
+                      'elevation_deg',
+                      'range_km',
+                      'radial_velocity_mps',
+                      'uplink_doppler_hz',
+                      'downlink_doppler_hz',
+                      'uplink_doppler_rate_hz_s',
+                      'downlink_doppler_rate_hz_s',
+                      'uplink_fspl_db',
+                      'downlink_fspl_db',
+                      'uplink_ebn0_db',
+                      'downlink_ebn0_db',
+                      'uplink_tracking_error_hz',
+                      'downlink_tracking_error_hz',
+                      'uplink_lock',
+                      'downlink_lock',
+                      'uplink_per_percent',
+                      'downlink_per_percent',
+                      'uplink_crc',
+                      'downlink_crc',
+                  ))
+              self._csv_ready = True
+
+          def _append_csv(self):
+              self._ensure_csv()
+              with open(
+                  self._report_path,
+                  'a',
+                  newline='',
+                  encoding='utf-8',
+              ) as handle:
+                  csv.writer(handle).writerow(
+                      ['{:.6f}'.format(time.time())]
+                      + [
+                          '{:.9f}'.format(value)
+                          for value in self._metrics
+                      ]
+                  )
+
+          def _update_link_state(self, count):
+              (
+                  range_m,
+                  elevation_deg,
+                  radial_velocity,
+                  radial_acceleration,
+              ) = self._geometry(self._pass_time_s)
+              up_doppler = (
+                  self.UPLINK_CARRIER_HZ
+                  * radial_velocity
+                  / self.SPEED_OF_LIGHT
+              )
+              down_doppler = (
+                  self.DOWNLINK_CARRIER_HZ
+                  * radial_velocity
+                  / self.SPEED_OF_LIGHT
+              )
+              up_rate = (
+                  self.UPLINK_CARRIER_HZ
+                  * radial_acceleration
+                  / self.SPEED_OF_LIGHT
+              )
+              down_rate = (
+                  self.DOWNLINK_CARRIER_HZ
+                  * radial_acceleration
+                  / self.SPEED_OF_LIGHT
+              )
+              up_fspl = self._fspl_db(
+                  range_m,
+                  self.UPLINK_CARRIER_HZ,
+              )
+              down_fspl = self._fspl_db(
+                  range_m,
+                  self.DOWNLINK_CARRIER_HZ,
+              )
+              zenith_range = self._altitude_km * 1000.0
+              range_penalty = 20.0 * math.log10(
+                  range_m / zenith_range
+              )
+              self._shadow_up_db = (
+                  0.97 * self._shadow_up_db
+                  + 0.03 * self._rng.normal(0.0, 1.2)
+              )
+              self._shadow_down_db = (
+                  0.97 * self._shadow_down_db
+                  + 0.03 * self._rng.normal(0.0, 1.0)
+              )
+              up_ebn0 = (
+                  self._uplink_zenith_ebn0_db
+                  - range_penalty
+                  + self._shadow_up_db
+              )
+              down_ebn0 = (
+                  self._downlink_zenith_ebn0_db
+                  - range_penalty
+                  + self._shadow_down_db
+              )
+              up_target = (
+                  up_doppler
+                  * (1.0 - self._doppler_compensation)
+                  + self.UPLINK_CARRIER_HZ
+                  * self._oscillator_ppm
+                  * 1e-6
+              )
+              down_target = (
+                  down_doppler
+                  * (1.0 - self._doppler_compensation)
+                  + self.DOWNLINK_CARRIER_HZ
+                  * self._oscillator_ppm
+                  * 1e-6
+              )
+              physical_dt = count / self._sample_rate
+              loop_alpha = 1.0 - math.exp(
+                  -2.0
+                  * math.pi
+                  * self._tracking_bandwidth_hz
+                  * physical_dt
+              )
+              self._uplink_track_hz += loop_alpha * (
+                  up_target - self._uplink_track_hz
+              )
+              self._downlink_track_hz += loop_alpha * (
+                  down_target - self._downlink_track_hz
+              )
+              up_error = up_target - self._uplink_track_hz
+              down_error = down_target - self._downlink_track_hz
+              up_lock = int(
+                  abs(up_error) <= 244.0 and up_ebn0 >= -5.0
+              )
+              down_lock = int(
+                  abs(down_error) <= 18000.0
+                  and down_ebn0 >= -3.0
+              )
+              up_ber = self._ber_from_ebn0(up_ebn0, 5.7)
+              down_ber = self._ber_from_ebn0(down_ebn0, 5.2)
+              up_ber = min(
+                  0.5,
+                  up_ber
+                  + 0.002 * (abs(up_error) / 244.0) ** 2,
+              )
+              down_ber = min(
+                  0.5,
+                  down_ber
+                  + 0.001 * (abs(down_error) / 18000.0) ** 2,
+              )
+              up_per = (
+                  1.0
+                  if not up_lock
+                  else 1.0 - (1.0 - up_ber) ** 256
+              )
+              down_per = (
+                  1.0
+                  if not down_lock
+                  else 1.0 - (1.0 - down_ber) ** 480
+              )
+              if (
+                  self._pass_time_s - self._last_packet_time
+                  >= self._packet_period_s
+              ):
+                  self._last_packet_time = self._pass_time_s
+                  self._uplink_packets += 1
+                  self._downlink_packets += 1
+                  self._uplink_crc = int(
+                      self._rng.random() >= up_per
+                  )
+                  self._downlink_crc = int(
+                      self._rng.random() >= down_per
+                  )
+                  self._uplink_failures += int(
+                      not self._uplink_crc
+                  )
+                  self._downlink_failures += int(
+                      not self._downlink_crc
+                  )
+                  self._metrics = np.array((
+                      self._pass_time_s,
+                      elevation_deg,
+                      range_m / 1000.0,
+                      radial_velocity / 1000.0,
+                      up_doppler / 1000.0,
+                      down_doppler / 1000.0,
+                      up_rate,
+                      down_rate,
+                      up_fspl,
+                      down_fspl,
+                      up_ebn0,
+                      down_ebn0,
+                      up_error,
+                      down_error,
+                      up_lock,
+                      down_lock,
+                      100.0 * self._uplink_failures
+                      / self._uplink_packets,
+                      100.0 * self._downlink_failures
+                      / self._downlink_packets,
+                      self._uplink_crc,
+                      self._downlink_crc,
+                  ), dtype=np.float32)
+                  self._append_csv()
+              else:
+                  self._metrics[:16] = np.array((
+                      self._pass_time_s,
+                      elevation_deg,
+                      range_m / 1000.0,
+                      radial_velocity / 1000.0,
+                      up_doppler / 1000.0,
+                      down_doppler / 1000.0,
+                      up_rate,
+                      down_rate,
+                      up_fspl,
+                      down_fspl,
+                      up_ebn0,
+                      down_ebn0,
+                      up_error,
+                      down_error,
+                      up_lock,
+                      down_lock,
+                  ), dtype=np.float32)
+              return (
+                  up_target,
+                  down_target,
+                  up_ebn0,
+                  down_ebn0,
+              )
+
+          def _waveforms(
+              self,
+              count,
+              up_frequency_error,
+              down_frequency_error,
+              up_ebn0,
+              down_ebn0,
+          ):
+              sample_indices = (
+                  self._absolute_sample
+                  + np.arange(count, dtype=np.int64)
+              )
+              hop_samples = max(
+                  1,
+                  int(round(
+                      self.LR_FHSS_HOP_SECONDS
+                      * self._sample_rate
+                  )),
+              )
+              hop_index = sample_indices // hop_samples
+              hop_channel = (
+                  (17 * hop_index + self._random_seed) % 35
+              ) - 17
+              hop_frequency = (
+                  hop_channel.astype(np.float64)
+                  * self.LR_FHSS_GRID_HZ
+              )
+              coded_bit_samples = max(
+                  1,
+                  int(round(
+                      self._sample_rate / self.LR_FHSS_CODED_RATE
+                  )),
+              )
+              coded_index = sample_indices // coded_bit_samples
+              coded_sign = np.where(
+                  (
+                      coded_index * 1103515245
+                      + self._random_seed
+                  ) & 1,
+                  1.0,
+                  -1.0,
+              )
+              up_frequency = (
+                  hop_frequency
+                  + self.LR_FHSS_DEVIATION_HZ * coded_sign
+                  + up_frequency_error
+              )
+              up_phase = (
+                  self._uplink_phase
+                  + np.cumsum(
+                      2.0
+                      * math.pi
+                      * up_frequency
+                      / self._sample_rate
+                  )
+              )
+              self._uplink_phase = float(
+                  up_phase[-1] % (2.0 * math.pi)
+              )
+              uplink = np.exp(1j * up_phase)
+
+              symbol_index = (
+                  sample_indices // self.OQPSK_SPS
+              )
+              q_symbol_index = (
+                  np.maximum(
+                      0,
+                      sample_indices - self.OQPSK_SPS // 2,
+                  )
+                  // self.OQPSK_SPS
+              )
+              i_sign = np.where(
+                  (
+                      symbol_index * 1664525
+                      + self._random_seed
+                  ) & 1,
+                  1.0,
+                  -1.0,
+              )
+              q_sign = np.where(
+                  (
+                      q_symbol_index * 22695477
+                      + self._random_seed
+                      + 1
+                  ) & 1,
+                  1.0,
+                  -1.0,
+              )
+              down_phase = (
+                  self._downlink_phase
+                  + 2.0
+                  * math.pi
+                  * down_frequency_error
+                  * np.arange(1, count + 1)
+                  / self._sample_rate
+              )
+              self._downlink_phase = float(
+                  down_phase[-1] % (2.0 * math.pi)
+              )
+              downlink = (
+                  (i_sign + 1j * q_sign)
+                  / math.sqrt(2.0)
+                  * np.exp(1j * down_phase)
+              )
+              up_sigma = min(
+                  1.5,
+                  0.35 * 10.0 ** (-up_ebn0 / 20.0),
+              )
+              down_sigma = min(
+                  1.5,
+                  0.35 * 10.0 ** (-down_ebn0 / 20.0),
+              )
+              uplink += up_sigma * (
+                  self._rng.standard_normal(count)
+                  + 1j * self._rng.standard_normal(count)
+              )
+              downlink += down_sigma * (
+                  self._rng.standard_normal(count)
+                  + 1j * self._rng.standard_normal(count)
+              )
+              self._absolute_sample += count
+              return (
+                  uplink.astype(np.complex64),
+                  downlink.astype(np.complex64),
+              )
+
+          def work(self, input_items, output_items):
+              count = min(len(output) for output in output_items)
+              if count <= 0:
+                  return 0
+              with self._lock:
+                  (
+                      up_frequency_error,
+                      down_frequency_error,
+                      up_ebn0,
+                      down_ebn0,
+                  ) = self._update_link_state(count)
+                  uplink, downlink = self._waveforms(
+                      count,
+                      up_frequency_error,
+                      down_frequency_error,
+                      up_ebn0,
+                      down_ebn0,
+                  )
+                  output_items[0][:count] = uplink
+                  output_items[1][:count] = downlink
+                  for port, value in enumerate(
+                      self._metrics,
+                      start=2,
+                  ):
+                      output_items[port][:count] = value
+                  self._pass_time_s += (
+                      count
+                      / self._sample_rate
+                      * self._time_scale
+                  )
+                  if self._pass_time_s >= self._pass_duration_s:
+                      print(
+                          'PASS COMPLETE duration={:.1f}s UL={}/{} DL={}/{}'.format(
+                              self._pass_duration_s,
+                              self._uplink_packets
+                              - self._uplink_failures,
+                              self._uplink_packets,
+                              self._downlink_packets
+                              - self._downlink_failures,
+                              self._downlink_packets,
+                          )
+                      )
+                      self._reset_pass()
+              return count
+    affinity: ''
+    alias: ''
+    altitude_km: altitude_km
+    doppler_compensation: doppler_compensation
+    downlink_zenith_ebn0_db: downlink_zenith_ebn0_db
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    oscillator_ppm: oscillator_ppm
+    packet_period_s: packet_period_s
+    peak_radial_velocity_mps: peak_radial_velocity_mps
+    random_seed: random_seed
+    report_path: report_path
+    sample_rate: sample_rate
+    time_scale: time_scale
+    tracking_bandwidth_hz: tracking_bandwidth_hz
+    uplink_zenith_ebn0_db: uplink_zenith_ebn0_db
+  states:
+    _io_cache: >-
+      ('Dynamic LEO Pass and Receiver Tracking Engine', 'blk',
+      [('sample_rate', '1000000.0'), ('altitude_km', '550.0'),
+      ('tracking_bandwidth_hz', '25.0'), ('packet_period_s', '0.5'),
+      ('random_seed', '20260728'),
+      ('report_path', "'./poc_dynamic_leo_pass.csv'"),
+      ('time_scale', '60.0'),
+      ('peak_radial_velocity_mps', '7600.0'),
+      ('doppler_compensation', '0.995'),
+      ('oscillator_ppm', '0.0'),
+      ('uplink_zenith_ebn0_db', '12.0'),
+      ('downlink_zenith_ebn0_db', '17.0')],
+      [],
+      [('0', 'complex', 1), ('1', 'complex', 1),
+      ('2', 'float', 1), ('3', 'float', 1),
+      ('4', 'float', 1), ('5', 'float', 1),
+      ('6', 'float', 1), ('7', 'float', 1),
+      ('8', 'float', 1), ('9', 'float', 1),
+      ('10', 'float', 1), ('11', 'float', 1),
+      ('12', 'float', 1), ('13', 'float', 1),
+      ('14', 'float', 1), ('15', 'float', 1),
+      ('16', 'float', 1), ('17', 'float', 1),
+      ('18', 'float', 1), ('19', 'float', 1),
+      ('20', 'float', 1), ('21', 'float', 1)],
+      '', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [40, 240.0]
+    rotation: 0
+    state: enabled
+- name: blocks_pass_pacer
+  id: blocks_throttle2
+  parameters:
+    affinity: ''
+    alias: ''
+    ignoretag: 'True'
+    limit: auto
+    maximum: '0.1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samples_per_second: sample_rate
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [320, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_uplink_waterfall
+  id: qtgui_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    bw: sample_rate
+    fc: '868300000.0'
+    fftsize: '4096'
+    gui_hint: 1,0,1,2
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"868.300 MHz LR-FHSS Dynamic Pass"'
+    plotconst: 'False'
+    plotfreq: 'True'
+    plottime: 'True'
+    plotwaterfall: 'True'
+    rate: '10'
+    showports: 'False'
+    showrf: 'True'
+    type: complex
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [552, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_downlink_constellation
+  id: qtgui_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    bw: sample_rate
+    fc: '2250000000.0'
+    fftsize: '4096'
+    gui_hint: 1,2,1,2
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"2.250 GHz OQPSK Dynamic Pass"'
+    plotconst: 'True'
+    plotfreq: 'True'
+    plottime: 'True'
+    plotwaterfall: 'True'
+    rate: '10'
+    showports: 'False'
+    showrf: 'True'
+    type: complex
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [808, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_orbit_state
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "dark green")
+    color3: ("white", "magenta")
+    color4: ("white", "cyan")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,0,1,1
+    label1: Pass time
+    label10: ''
+    label2: Elevation
+    label3: Slant range
+    label4: Radial velocity
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '3000'
+    min: '-10'
+    name: '"Orbital Geometry"'
+    nconnections: '4'
+    type: float
+    unit1: s
+    unit10: ''
+    unit2: deg
+    unit3: km
+    unit4: km/s
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1080, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_doppler_state
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "magenta")
+    color3: ("white", "cyan")
+    color4: ("white", "yellow")
+    color5: ("white", "dark green")
+    color6: ("white", "dark red")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,1,1,1
+    label1: Uplink Doppler
+    label10: ''
+    label2: Downlink Doppler
+    label3: Uplink Doppler rate
+    label4: Downlink Doppler rate
+    label5: Uplink tracking error
+    label6: Downlink tracking error
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '100000'
+    min: '-100000'
+    name: '"Doppler and Receiver Tracking"'
+    nconnections: '6'
+    type: float
+    unit1: kHz
+    unit10: ''
+    unit2: kHz
+    unit3: Hz/s
+    unit4: Hz/s
+    unit5: Hz
+    unit6: Hz
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1288, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_link_budget
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("white", "blue")
+    color10: ("black", "black")
+    color2: ("white", "magenta")
+    color3: ("white", "dark green")
+    color4: ("white", "cyan")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,2,1,1
+    label1: Uplink FSPL
+    label10: ''
+    label2: Downlink FSPL
+    label3: Uplink Eb/N0
+    label4: Downlink Eb/N0
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '200'
+    min: '-20'
+    name: '"Dynamic Link Budget"'
+    nconnections: '4'
+    type: float
+    unit1: dB
+    unit10: ''
+    unit2: dB
+    unit3: dB
+    unit4: dB
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1496, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_receiver_status
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("white", "dark green")
+    color10: ("black", "black")
+    color2: ("white", "dark green")
+    color3: ("white", "dark red")
+    color4: ("white", "dark red")
+    color5: ("white", "blue")
+    color6: ("white", "magenta")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,3,1,1
+    label1: Uplink lock
+    label10: ''
+    label2: Downlink lock
+    label3: Uplink PER
+    label4: Downlink PER
+    label5: Uplink CRC
+    label6: Downlink CRC
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '100'
+    min: '0'
+    name: '"Receiver Integrity"'
+    nconnections: '6'
+    type: float
+    unit1: 0/1
+    unit10: ''
+    unit2: 0/1
+    unit3: '%'
+    unit4: '%'
+    unit5: 0/1
+    unit6: 0/1
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1704, 240.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_velocity_history
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: dark green
+    color3: magenta
+    color4: dark red
+    color5: cyan
+    color6: black
+    color7: yellow
+    color8: gray
+    color9: green
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 3,0,1,2
+    label1: Radial velocity
+    label10: Signal 10
+    label2: Signal 2
+    label3: Signal 3
+    label4: Signal 4
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"Radial Velocity Across Pass"'
+    nconnections: '1'
+    size: int(sample_rate*12)
+    srate: sample_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.2'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Radial velocity
+    ymax: '8'
+    ymin: '-8'
+    yunit: km/s
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [552, 760.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_tracking_history
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: dark green
+    color10: dark blue
+    color2: magenta
+    color3: cyan
+    color4: dark red
+    color5: blue
+    color6: black
+    color7: yellow
+    color8: gray
+    color9: green
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 3,2,1,2
+    label1: Uplink tracking error
+    label10: Signal 10
+    label2: Downlink tracking error
+    label3: Signal 3
+    label4: Signal 4
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"Fine Carrier Tracking Error"'
+    nconnections: '2'
+    size: int(sample_rate*12)
+    srate: sample_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.2'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Tracking error
+    ymax: '1000'
+    ymin: '-1000'
+    yunit: Hz
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1064, 760.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [epy_leo_pass_engine, '0', blocks_pass_pacer, '0']
+- [blocks_pass_pacer, '0', qtgui_uplink_waterfall, '0']
+- [epy_leo_pass_engine, '1', qtgui_downlink_constellation, '0']
+- [epy_leo_pass_engine, '2', qtgui_orbit_state, '0']
+- [epy_leo_pass_engine, '3', qtgui_orbit_state, '1']
+- [epy_leo_pass_engine, '4', qtgui_orbit_state, '2']
+- [epy_leo_pass_engine, '5', qtgui_orbit_state, '3']
+- [epy_leo_pass_engine, '6', qtgui_doppler_state, '0']
+- [epy_leo_pass_engine, '7', qtgui_doppler_state, '1']
+- [epy_leo_pass_engine, '8', qtgui_doppler_state, '2']
+- [epy_leo_pass_engine, '9', qtgui_doppler_state, '3']
+- [epy_leo_pass_engine, '14', qtgui_doppler_state, '4']
+- [epy_leo_pass_engine, '15', qtgui_doppler_state, '5']
+- [epy_leo_pass_engine, '10', qtgui_link_budget, '0']
+- [epy_leo_pass_engine, '11', qtgui_link_budget, '1']
+- [epy_leo_pass_engine, '12', qtgui_link_budget, '2']
+- [epy_leo_pass_engine, '13', qtgui_link_budget, '3']
+- [epy_leo_pass_engine, '16', qtgui_receiver_status, '0']
+- [epy_leo_pass_engine, '17', qtgui_receiver_status, '1']
+- [epy_leo_pass_engine, '18', qtgui_receiver_status, '2']
+- [epy_leo_pass_engine, '19', qtgui_receiver_status, '3']
+- [epy_leo_pass_engine, '20', qtgui_receiver_status, '4']
+- [epy_leo_pass_engine, '21', qtgui_receiver_status, '5']
+- [epy_leo_pass_engine, '5', qtgui_velocity_history, '0']
+- [epy_leo_pass_engine, '14', qtgui_tracking_history, '0']
+- [epy_leo_pass_engine, '15', qtgui_tracking_history, '1']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

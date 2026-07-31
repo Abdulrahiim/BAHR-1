@@ -1,0 +1,1479 @@
+options:
+  parameters:
+    author: BAHR Project
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: ''
+    copyright: ''
+    description: End-to-end baseband proof of concept for the BAHR/SARI-II three-stage
+      telemetry chain. A real UTF-8 text file is packetized by the buoy, protected
+      by CRC-32 and a DR8 rate-1/3 coding model, transmitted through a 137 kHz LR-FHSS
+      hopping channel centered at 868.300 MHz, validated and reconstructed by the
+      TREVO relay, re-framed with a rate-1/2 sparse LDPC proof-of-concept code, sent
+      through a 2.25 GHz RRC-shaped OQPSK LEO channel, and reconstructed at the ground
+      station. Both hops include AWGN, signed carrier Doppler, predicted Doppler removal,
+      acquisition, CRC validation, and byte-exact SHA-256 checks.
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: buoy_trevo_ground_file_poc
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: 04 - BAHR Buoy to TREVO to Ground File POC
+    window_size: (1800,1050)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: buoy_id
+  id: variable
+  parameters:
+    comment: ''
+    value: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [720, 96.0]
+    rotation: 0
+    state: enabled
+- name: chunk_bytes
+  id: variable
+  parameters:
+    comment: ''
+    value: '32'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1320, 16.0]
+    rotation: 0
+    state: enabled
+- name: display_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: '195312.5'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 16.0]
+    rotation: 0
+    state: enabled
+- name: doppler_compensation
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 0,3,1,1
+    label: Predicted Doppler removed (fraction)
+    min_len: '320'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '0.005'
+    stop: '1'
+    value: '0.995'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1440, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_carrier_hz
+  id: variable
+  parameters:
+    comment: ''
+    value: '2250000000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [312, 16.0]
+    rotation: 0
+    state: enabled
+- name: downlink_ebn0_db
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 0,1,1,1
+    label: Downlink OQPSK Eb/N0 (dB)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-4'
+    step: '0.5'
+    stop: '22'
+    value: '17'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1112, 96.0]
+    rotation: 0
+    state: enabled
+- name: downlink_sample_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: downlink_symbol_rate*4
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [936, 16.0]
+    rotation: 0
+    state: enabled
+- name: downlink_symbol_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: '250000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [616, 16.0]
+    rotation: 0
+    state: enabled
+- name: ground_output_path
+  id: variable
+  parameters:
+    comment: ''
+    value: '"./poc_ground_received.txt"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [360, 96.0]
+    rotation: 0
+    state: enabled
+- name: input_path
+  id: variable
+  parameters:
+    comment: ''
+    value: '"./BAHR_lr_fhss_oqpsk_test_payload.txt"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 96.0]
+    rotation: 0
+    state: enabled
+- name: lr_fhss_deviation_hz
+  id: variable
+  parameters:
+    comment: ''
+    value: '122.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1096, 16.0]
+    rotation: 0
+    state: enabled
+- name: radial_velocity_mps
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 0,2,1,1
+    label: LEO radial velocity (m/s)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-7600'
+    step: '100'
+    stop: '7600'
+    value: '7600'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1280, 96.0]
+    rotation: 0
+    state: enabled
+- name: random_seed
+  id: variable
+  parameters:
+    comment: ''
+    value: '20260726'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1432, 16.0]
+    rotation: 0
+    state: enabled
+- name: report_path
+  id: variable
+  parameters:
+    comment: ''
+    value: '"./poc_file_transfer_report.csv"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [544, 96.0]
+    rotation: 0
+    state: enabled
+- name: rrc_alpha
+  id: variable
+  parameters:
+    comment: ''
+    value: '0.35'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1208, 16.0]
+    rotation: 0
+    state: enabled
+- name: satellite_id
+  id: variable
+  parameters:
+    comment: ''
+    value: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [824, 96.0]
+    rotation: 0
+    state: enabled
+- name: trevo_output_path
+  id: variable
+  parameters:
+    comment: ''
+    value: '"./poc_trevo_received.txt"'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [184, 96.0]
+    rotation: 0
+    state: enabled
+- name: uplink_carrier_hz
+  id: variable
+  parameters:
+    comment: ''
+    value: '868300000.0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [160, 16.0]
+    rotation: 0
+    state: enabled
+- name: uplink_ebn0_db
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 0,0,1,1
+    label: Uplink LR-FHSS Eb/N0 (dB)
+    min_len: '300'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-4'
+    step: '0.5'
+    stop: '20'
+    value: '12'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [952, 96.0]
+    rotation: 0
+    state: enabled
+- name: uplink_sample_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: uplink_symbol_rate*400
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [776, 16.0]
+    rotation: 0
+    state: enabled
+- name: uplink_symbol_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: '488.28125'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [472, 16.0]
+    rotation: 0
+    state: enabled
+- name: blocks_gui_pacer
+  id: blocks_throttle2
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    ignoretag: 'True'
+    limit: auto
+    maximum: '0.1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samples_per_second: display_rate
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [632, 340.0]
+    rotation: 0
+    state: enabled
+- name: epy_three_stage_file_engine
+  id: epy_block
+  parameters:
+    _source_code: "import csv\nimport hashlib\nimport math\nimport os\nimport struct\n\
+      import sys\nimport threading\nimport time\nimport zlib\n\nimport numpy as np\n\
+      from gnuradio import gr\n\n\nclass blk(gr.sync_block):\n    SPEED_OF_LIGHT =\
+      \ 299792458.0\n    PREAMBLE_BITS = 64\n    ASM_BITS = np.unpackbits(\n     \
+      \   np.array([0x1A, 0xCF, 0xFC, 0x1D], dtype=np.uint8),\n        bitorder='big',\n\
+      \    )\n    TAIL_BITS = 6\n    LR_FHSS_CODE_RATE = 1.0 / 3.0\n    LR_FHSS_SPS\
+      \ = 400\n    LR_FHSS_FRAGMENT_BITS = 50\n    LR_FHSS_HEADER_BITS = 114\n   \
+      \ LR_FHSS_HEADER_REPLICAS = 3\n    LR_FHSS_HOP_GRID_HZ = 3900.0\n    LR_FHSS_HOPPING_BW_HZ\
+      \ = 137000.0\n    LR_FHSS_HEADER_SECONDS = 0.233472\n    LR_FHSS_FRAGMENT_SECONDS\
+      \ = 0.1024\n    OQPSK_CODE_RATE = 0.5\n    OQPSK_SPS = 4\n    INNER_HEADER_BYTES\
+      \ = 10\n    OUTER_HEADER_BYTES = 10\n    CRC_BYTES = 4\n    GUARD_SAMPLES =\
+      \ 256\n    DEFAULT_PAYLOAD = (\n        b'BAHR / SARI-II END-TO-END FILE TRANSFER\
+      \ PROOF\\n'\n        b'\\n'\n        b'Source stage: Buoy telemetry terminal\
+      \ with USRP B210\\n'\n        b'Uplink: 868.300 MHz, EU868 LR-FHSS DR8, CR 1/3\\\
+      n'\n        b'Relay stage: TREVO payload on the 6U CubeSat\\n'\n        b'Downlink:\
+      \ 2.25 GHz, OQPSK, 250 ksymbol/s, RRC 0.35\\n'\n        b'Destination stage:\
+      \ Ground station with USRP B210\\n'\n        b'\\n'\n        b'Transfer ID:\
+      \ SARI-II-POC-001\\n'\n        b'Buoy ID: 1\\n'\n        b'Satellite ID: 1\\\
+      n'\n        b'Payload type: UTF-8 text\\n'\n        b'\\n'\n        b'This sentence\
+      \ must be recovered exactly at TREVO and '\n        b'again at the ground station.\\\
+      n'\n        b'CRC-32 protects every packet, and SHA-256 verifies the '\n   \
+      \     b'complete reconstructed file.\\n'\n        b'\\n'\n        b'END OF BAHR\
+      \ TEST PAYLOAD\\n'\n    )\n\n    def __init__(\n        self,\n        input_path='./BAHR_lr_fhss_oqpsk_test_payload.txt',\n\
+      \        trevo_output_path='./poc_trevo_received.txt',\n        ground_output_path='./poc_ground_received.txt',\n\
+      \        report_path='./poc_file_transfer_report.csv',\n        chunk_bytes=32,\n\
+      \        buoy_id=1,\n        satellite_id=1,\n        uplink_ebn0_db=12.0,\n\
+      \        downlink_ebn0_db=17.0,\n        radial_velocity_mps=7600.0,\n     \
+      \   doppler_compensation=0.995,\n        uplink_carrier_hz=868300000.0,\n  \
+      \      downlink_carrier_hz=2250000000.0,\n        uplink_symbol_rate=488.28125,\n\
+      \        downlink_symbol_rate=250000.0,\n        rrc_alpha=0.35,\n        lr_fhss_deviation_hz=122.0,\n\
+      \        random_seed=20260726,\n    ):\n        gr.sync_block.__init__(\n  \
+      \          self,\n            name='LR-FHSS to OQPSK File Transfer Engine',\n\
+      \            in_sig=None,\n            out_sig=(\n                [np.complex64,\
+      \ np.complex64]\n                + [np.float32] * 18\n            ),\n     \
+      \   )\n        self._lock = threading.RLock()\n        self._input_path_requested\
+      \ = str(input_path)\n        self._trevo_output_requested = str(trevo_output_path)\n\
+      \        self._ground_output_requested = str(ground_output_path)\n        self._report_requested\
+      \ = str(report_path)\n        self._chunk_bytes = int(chunk_bytes)\n       \
+      \ self._buoy_id = int(buoy_id) & 0xFFFF\n        self._satellite_id = int(satellite_id)\
+      \ & 0xFFFF\n        self._uplink_ebn0_db = float(uplink_ebn0_db)\n        self._downlink_ebn0_db\
+      \ = float(downlink_ebn0_db)\n        self._radial_velocity_mps = float(radial_velocity_mps)\n\
+      \        self._doppler_compensation = float(doppler_compensation)\n        self._uplink_carrier_hz\
+      \ = float(uplink_carrier_hz)\n        self._downlink_carrier_hz = float(downlink_carrier_hz)\n\
+      \        self._uplink_symbol_rate = float(uplink_symbol_rate)\n        self._downlink_symbol_rate\
+      \ = float(downlink_symbol_rate)\n        self._rrc_alpha = float(rrc_alpha)\n\
+      \        self._lr_fhss_deviation_hz = float(\n            lr_fhss_deviation_hz\n\
+      \        )\n        self._random_seed = int(random_seed)\n\n        self._validate_configuration()\n\
+      \        self._resolve_paths()\n        self._load_payload()\n        self._build_trellis()\n\
+      \        self._build_rrc_filter()\n        self._reset_transfer()\n\n    def\
+      \ _validate_configuration(self):\n        if self._chunk_bytes <= 0 or self._chunk_bytes\
+      \ > 255:\n            raise ValueError('chunk_bytes must be from 1 through 255')\n\
+      \        if not 0.0 <= self._doppler_compensation <= 1.0:\n            raise\
+      \ ValueError(\n                'doppler_compensation must be between zero and\
+      \ one'\n            )\n        if (\n            self._uplink_carrier_hz <=\
+      \ 0.0\n            or self._downlink_carrier_hz <= 0.0\n            or self._uplink_symbol_rate\
+      \ <= 0.0\n            or self._downlink_symbol_rate <= 0.0\n        ):\n   \
+      \         raise ValueError('all carrier and symbol rates must be positive')\n\
+      \        if not 10.0 <= self._lr_fhss_deviation_hz <= 244.0:\n            raise\
+      \ ValueError(\n                'LR-FHSS deviation must fit inside the 488 Hz\
+      \ hop'\n            )\n        if not 0.05 <= self._rrc_alpha <= 1.0:\n    \
+      \        raise ValueError('RRC alpha must be between 0.05 and 1.0')\n      \
+      \  expected_rate = 1.0 / self.LR_FHSS_FRAGMENT_SECONDS\n        expected_rate\
+      \ *= self.LR_FHSS_FRAGMENT_BITS\n        if abs(self._uplink_symbol_rate - expected_rate)\
+      \ > 1e-6:\n            raise ValueError(\n                'DR8 coded bit rate\
+      \ must be 488.28125 bit/s'\n            )\n\n    @staticmethod\n    def _input_candidates(path):\n\
+      \        expanded = os.path.expanduser(path)\n        if os.path.isabs(expanded):\n\
+      \            return [expanded]\n        candidates = [os.path.abspath(expanded)]\n\
+      \        script_dir = os.path.dirname(os.path.abspath(sys.argv[0]))\n      \
+      \  script_candidate = os.path.join(script_dir, expanded)\n        if script_candidate\
+      \ not in candidates:\n            candidates.append(script_candidate)\n    \
+      \    return candidates\n\n    def _resolve_paths(self):\n        candidates\
+      \ = self._input_candidates(\n            self._input_path_requested\n      \
+      \  )\n        for candidate in candidates:\n            if os.path.isfile(candidate):\n\
+      \                self._input_path = candidate\n                self._using_embedded_payload\
+      \ = False\n                break\n        else:\n            self._input_path\
+      \ = candidates[-1]\n            self._using_embedded_payload = True\n\n    \
+      \    base_directory = os.path.dirname(self._input_path)\n\n        def output_path(requested):\n\
+      \            expanded = os.path.expanduser(requested)\n            if os.path.isabs(expanded):\n\
+      \                return expanded\n            return os.path.abspath(\n    \
+      \            os.path.join(base_directory, expanded)\n            )\n\n     \
+      \   self._trevo_output_path = output_path(\n            self._trevo_output_requested\n\
+      \        )\n        self._ground_output_path = output_path(\n            self._ground_output_requested\n\
+      \        )\n        self._report_path = output_path(self._report_requested)\n\
+      \        protected = os.path.abspath(self._input_path)\n        for path in\
+      \ (\n            self._trevo_output_path,\n            self._ground_output_path,\n\
+      \            self._report_path,\n        ):\n            if os.path.abspath(path)\
+      \ == protected:\n                raise ValueError('an output path cannot overwrite\
+      \ the input')\n\n    def _load_payload(self):\n        if self._using_embedded_payload:\n\
+      \            self._payload = self.DEFAULT_PAYLOAD\n            print(\n    \
+      \            'POC input is not visible during block inspection; '\n        \
+      \        'runtime will create {}'.format(self._input_path)\n            )\n\
+      \        else:\n            with open(self._input_path, 'rb') as handle:\n \
+      \               self._payload = handle.read()\n        self._source_sha256 =\
+      \ hashlib.sha256(\n            self._payload\n        ).hexdigest()\n      \
+      \  self._transfer_id = zlib.crc32(self._payload) & 0xFFFF\n        self._chunks\
+      \ = [\n            self._payload[index:index + self._chunk_bytes]\n        \
+      \    for index in range(0, len(self._payload), self._chunk_bytes)\n        ]\n\
+      \        if not self._chunks:\n            self._chunks = [b'']\n        self._total_chunks\
+      \ = len(self._chunks)\n        if self._total_chunks > 0xFFFF:\n           \
+      \ raise ValueError('input file requires more than 65535 chunks')\n        print(\n\
+      \            'POC INPUT file={} bytes={} chunks={} SHA-256={}'.format(\n   \
+      \             self._input_path,\n                len(self._payload),\n     \
+      \           self._total_chunks,\n                self._source_sha256,\n    \
+      \        )\n        )\n\n    @staticmethod\n    def _parity(value):\n      \
+      \  return bin(int(value)).count('1') & 1\n\n    def _build_trellis(self):\n\
+      \        self._next_state = np.empty((64, 2), dtype=np.uint8)\n        self._out_pair\
+      \ = np.empty((64, 2, 2), dtype=np.uint8)\n        self._out_triplet = np.empty((64,\
+      \ 2, 3), dtype=np.uint8)\n        for state in range(64):\n            for bit\
+      \ in (0, 1):\n                register = ((state << 1) | bit) & 0x7F\n     \
+      \           self._next_state[state, bit] = register & 0x3F\n               \
+      \ self._out_pair[state, bit, 0] = self._parity(\n                    register\
+      \ & 0o171\n                )\n                self._out_pair[state, bit, 1]\
+      \ = self._parity(\n                    register & 0o133\n                )\n\
+      \                self._out_triplet[state, bit, 0] = self._parity(\n        \
+      \            register & 0o171\n                )\n                self._out_triplet[state,\
+      \ bit, 1] = self._parity(\n                    register & 0o133\n          \
+      \      )\n                self._out_triplet[state, bit, 2] = self._parity(\n\
+      \                    register & 0o165\n                )\n\n    def _build_rrc_filter(self):\n\
+      \        span_symbols = 10\n        sample_axis = np.arange(\n            -span_symbols\
+      \ * self.OQPSK_SPS // 2,\n            span_symbols * self.OQPSK_SPS // 2 + 1,\n\
+      \            dtype=np.float64,\n        )\n        time_axis = sample_axis /\
+      \ self.OQPSK_SPS\n        alpha = self._rrc_alpha\n        taps = np.empty_like(time_axis)\n\
+      \        for index, value in enumerate(time_axis):\n            if abs(value)\
+      \ < 1e-12:\n                taps[index] = (\n                    1.0 + alpha\
+      \ * (4.0 / math.pi - 1.0)\n                )\n            elif abs(abs(value)\
+      \ - 1.0 / (4.0 * alpha)) < 1e-12:\n                taps[index] = (\n       \
+      \             alpha\n                    / math.sqrt(2.0)\n                \
+      \    * (\n                        (1.0 + 2.0 / math.pi)\n                  \
+      \      * math.sin(math.pi / (4.0 * alpha))\n                        + (1.0 -\
+      \ 2.0 / math.pi)\n                        * math.cos(math.pi / (4.0 * alpha))\n\
+      \                    )\n                )\n            else:\n             \
+      \   numerator = (\n                    math.sin(math.pi * value * (1.0 - alpha))\n\
+      \                    + 4.0\n                    * alpha\n                  \
+      \  * value\n                    * math.cos(\n                        math.pi\
+      \ * value * (1.0 + alpha)\n                    )\n                )\n      \
+      \          denominator = (\n                    math.pi\n                  \
+      \  * value\n                    * (1.0 - (4.0 * alpha * value) ** 2)\n     \
+      \           )\n                taps[index] = numerator / denominator\n     \
+      \   self._rrc_taps = taps / math.sqrt(np.sum(taps * taps))\n\n    def _reset_transfer(self):\n\
+      \        self._rng_uplink = np.random.default_rng(\n            self._random_seed\
+      \ + 1000\n        )\n        self._rng_downlink = np.random.default_rng(\n \
+      \           self._random_seed + 2000\n        )\n        self._next_chunk =\
+      \ 0\n        self._buoy_packets_sent = 0\n        self._relay_frames_sent =\
+      \ 0\n        self._trevo_rejected = 0\n        self._ground_rejected = 0\n \
+      \       self._trevo_chunks = {}\n        self._ground_chunks = {}\n        self._trevo_file_match\
+      \ = 0\n        self._ground_file_match = 0\n        self._trevo_complete_printed\
+      \ = False\n        self._ground_complete_printed = False\n        self._relay_sequence\
+      \ = 0\n        self._lr_header_locks = 0\n        self._lr_hop_lock = 0\n  \
+      \      self._last_trevo_crc = 0\n        self._last_ground_crc = 0\n       \
+      \ self._wave_position = 0\n        self._uplink_buffer = np.zeros(0, dtype=np.complex64)\n\
+      \        self._downlink_buffer = np.zeros(0, dtype=np.complex64)\n        self._metric_values\
+      \ = np.zeros(18, dtype=np.float32)\n        self._storage_error_reported = False\n\
+      \        self._outputs_prepared = False\n\n    def _prepare_output_files(self):\n\
+      \        if self._using_embedded_payload:\n            input_directory = os.path.dirname(\n\
+      \                os.path.abspath(self._input_path)\n            )\n        \
+      \    if input_directory:\n                os.makedirs(input_directory, exist_ok=True)\n\
+      \            if os.path.isfile(self._input_path):\n                with open(self._input_path,\
+      \ 'rb') as handle:\n                    existing = handle.read()\n         \
+      \       if existing != self._payload:\n                    raise RuntimeError(\n\
+      \                        'Input file appeared after initialization with '\n\
+      \                        'different content; restart the flowgraph.'\n     \
+      \               )\n            else:\n                with open(self._input_path,\
+      \ 'wb') as handle:\n                    handle.write(self._payload)\n      \
+      \              handle.flush()\n                print(\n                    'POC\
+      \ created missing input file {}'.format(\n                        self._input_path\n\
+      \                    )\n                )\n        for path in (\n         \
+      \   self._trevo_output_path,\n            self._trevo_output_path + '.partial',\n\
+      \            self._trevo_output_path + '.tmp',\n            self._ground_output_path,\n\
+      \            self._ground_output_path + '.partial',\n            self._ground_output_path\
+      \ + '.tmp',\n        ):\n            try:\n                os.remove(path)\n\
+      \            except FileNotFoundError:\n                pass\n        for path\
+      \ in (\n            self._trevo_output_path,\n            self._ground_output_path,\n\
+      \            self._report_path,\n        ):\n            directory = os.path.dirname(os.path.abspath(path))\n\
+      \            if directory:\n                os.makedirs(directory, exist_ok=True)\n\
+      \        with open(self._report_path, 'w', newline='', encoding='utf-8') as\
+      \ handle:\n            writer = csv.writer(handle)\n            writer.writerow([\n\
+      \                'unix_time',\n                'buoy_packet',\n            \
+      \    'chunk_index',\n                'total_chunks',\n                'uplink_ebn0_db',\n\
+      \                'downlink_ebn0_db',\n                'radial_velocity_mps',\n\
+      \                'doppler_compensation',\n                'uplink_raw_doppler_khz',\n\
+      \                'uplink_residual_doppler_hz',\n                'downlink_raw_doppler_khz',\n\
+      \                'downlink_residual_doppler_hz',\n                'trevo_frame_valid',\n\
+      \                'trevo_unique_chunks',\n                'trevo_sha256_pass',\n\
+      \                'ground_frame_valid',\n                'ground_unique_chunks',\n\
+      \                'ground_sha256_pass',\n                'lr_fhss_header_locks',\n\
+      \                'lr_fhss_hop_lock',\n                'trevo_inner_crc_pass',\n\
+      \                'ground_outer_crc_pass',\n            ])\n        self._outputs_prepared\
+      \ = True\n\n    def _reset_if_changed(self, attribute, value):\n        with\
+      \ self._lock:\n            if getattr(self, attribute) == value:\n         \
+      \       return\n            old_value = getattr(self, attribute)\n         \
+      \   setattr(self, attribute, value)\n            try:\n                self._validate_configuration()\n\
+      \            except Exception:\n                setattr(self, attribute, old_value)\n\
+      \                raise\n            self._reset_transfer()\n\n    def set_uplink_ebn0_db(self,\
+      \ value):\n        self._reset_if_changed('_uplink_ebn0_db', float(value))\n\
+      \n    def set_downlink_ebn0_db(self, value):\n        self._reset_if_changed('_downlink_ebn0_db',\
+      \ float(value))\n\n    def set_radial_velocity_mps(self, value):\n        self._reset_if_changed(\n\
+      \            '_radial_velocity_mps',\n            float(value),\n        )\n\
+      \n    def set_doppler_compensation(self, value):\n        self._reset_if_changed(\n\
+      \            '_doppler_compensation',\n            float(value),\n        )\n\
+      \n    def _conv_encode(self, information):\n        terminated = np.concatenate((\n\
+      \            np.asarray(information, dtype=np.uint8),\n            np.zeros(self.TAIL_BITS,\
+      \ dtype=np.uint8),\n        ))\n        state = 0\n        encoded = np.empty(2\
+      \ * len(terminated), dtype=np.uint8)\n        for index, bit in enumerate(terminated):\n\
+      \            state = ((state << 1) | int(bit)) & 0x7F\n            encoded[2\
+      \ * index] = self._parity(state & 0o171)\n            encoded[2 * index + 1]\
+      \ = self._parity(\n                state & 0o133\n            )\n        return\
+      \ encoded\n\n    def _viterbi_decode(self, coded):\n        coded = np.asarray(coded,\
+      \ dtype=np.uint8)\n        if len(coded) % 2:\n            return None\n   \
+      \     steps = len(coded) // 2\n        infinity = 1000000\n        metrics =\
+      \ np.full(64, infinity, dtype=np.int32)\n        metrics[0] = 0\n        previous_state\
+      \ = np.zeros((steps, 64), dtype=np.uint8)\n        previous_bit = np.zeros((steps,\
+      \ 64), dtype=np.uint8)\n        for index in range(steps):\n            received\
+      \ = coded[2 * index:2 * index + 2]\n            new_metrics = np.full(64, infinity,\
+      \ dtype=np.int32)\n            for state in range(64):\n                base_metric\
+      \ = int(metrics[state])\n                if base_metric >= infinity:\n     \
+      \               continue\n                for bit in (0, 1):\n             \
+      \       next_state = int(self._next_state[state, bit])\n                   \
+      \ expected = self._out_pair[state, bit]\n                    branch = (\n  \
+      \                      int(expected[0] != received[0])\n                   \
+      \     + int(expected[1] != received[1])\n                    )\n           \
+      \         candidate = base_metric + branch\n                    if candidate\
+      \ < new_metrics[next_state]:\n                        new_metrics[next_state]\
+      \ = candidate\n                        previous_state[index, next_state] = state\n\
+      \                        previous_bit[index, next_state] = bit\n           \
+      \ metrics = new_metrics\n        if int(metrics[0]) >= infinity:\n         \
+      \   return None\n        decoded = np.zeros(steps, dtype=np.uint8)\n       \
+      \ state = 0\n        for index in range(steps - 1, -1, -1):\n            decoded[index]\
+      \ = previous_bit[index, state]\n            state = int(previous_state[index,\
+      \ state])\n        return decoded[:-self.TAIL_BITS]\n\n    def _conv_encode_dr8(self,\
+      \ information):\n        terminated = np.concatenate((\n            np.asarray(information,\
+      \ dtype=np.uint8),\n            np.zeros(self.TAIL_BITS, dtype=np.uint8),\n\
+      \        ))\n        state = 0\n        encoded = np.empty(3 * len(terminated),\
+      \ dtype=np.uint8)\n        for index, bit in enumerate(terminated):\n      \
+      \      state = ((state << 1) | int(bit)) & 0x7F\n            encoded[3 * index]\
+      \ = self._parity(state & 0o171)\n            encoded[3 * index + 1] = self._parity(state\
+      \ & 0o133)\n            encoded[3 * index + 2] = self._parity(state & 0o165)\n\
+      \        return encoded\n\n    def _viterbi_decode_dr8(self, coded):\n     \
+      \   coded = np.asarray(coded, dtype=np.uint8)\n        if len(coded) % 3:\n\
+      \            return None\n        steps = len(coded) // 3\n        infinity\
+      \ = 1000000\n        metrics = np.full(64, infinity, dtype=np.int32)\n     \
+      \   metrics[0] = 0\n        previous_state = np.zeros((steps, 64), dtype=np.uint8)\n\
+      \        previous_bit = np.zeros((steps, 64), dtype=np.uint8)\n        for index\
+      \ in range(steps):\n            received = coded[3 * index:3 * index + 3]\n\
+      \            new_metrics = np.full(64, infinity, dtype=np.int32)\n         \
+      \   for state in range(64):\n                base_metric = int(metrics[state])\n\
+      \                if base_metric >= infinity:\n                    continue\n\
+      \                for bit in (0, 1):\n                    next_state = int(self._next_state[state,\
+      \ bit])\n                    expected = self._out_triplet[state, bit]\n    \
+      \                branch = int(np.count_nonzero(\n                        expected\
+      \ != received\n                    ))\n                    candidate = base_metric\
+      \ + branch\n                    if candidate < new_metrics[next_state]:\n  \
+      \                      new_metrics[next_state] = candidate\n               \
+      \         previous_state[index, next_state] = state\n                      \
+      \  previous_bit[index, next_state] = bit\n            metrics = new_metrics\n\
+      \        if int(metrics[0]) >= infinity:\n            return None\n        decoded\
+      \ = np.zeros(steps, dtype=np.uint8)\n        state = 0\n        for index in\
+      \ range(steps - 1, -1, -1):\n            decoded[index] = previous_bit[index,\
+      \ state]\n            state = int(previous_state[index, state])\n        return\
+      \ decoded[:-self.TAIL_BITS]\n\n    @staticmethod\n    def _channel(\n      \
+      \  waveform,\n        ebn0_db,\n        sample_rate,\n        residual_doppler_hz,\n\
+      \        rng,\n        energy_scale=1.0,\n    ):\n        sample_index = np.arange(len(waveform),\
+      \ dtype=np.float64)\n        initial_phase = rng.uniform(-math.pi, math.pi)\n\
+      \        rotation = np.exp(\n            1j * (\n                initial_phase\n\
+      \                + 2.0 * math.pi\n                * residual_doppler_hz\n  \
+      \              * sample_index / sample_rate\n            )\n        )\n    \
+      \    noise_density = (\n            float(energy_scale)\n            * 10.0\
+      \ ** (-float(ebn0_db) / 10.0)\n        )\n        noise_sigma = math.sqrt(noise_density\
+      \ / 2.0)\n        noise = noise_sigma * (\n            rng.standard_normal(len(waveform))\n\
+      \            + 1j * rng.standard_normal(len(waveform))\n        )\n        return\
+      \ waveform * rotation + noise\n\n    @staticmethod\n    def _estimate_omega(received_preamble,\
+      \ reference_preamble):\n        product = received_preamble * np.conj(reference_preamble)\n\
+      \        fft_size = 1\n        target = max(256, 16 * len(product))\n      \
+      \  while fft_size < target:\n            fft_size <<= 1\n        magnitude =\
+      \ np.abs(np.fft.fft(product, fft_size))\n        peak = int(np.argmax(magnitude))\n\
+      \        left = magnitude[(peak - 1) % fft_size]\n        center = magnitude[peak]\n\
+      \        right = magnitude[(peak + 1) % fft_size]\n        denominator = left\
+      \ - 2.0 * center + right\n        if abs(denominator) < 1e-30:\n           \
+      \ correction = 0.0\n        else:\n            correction = 0.5 * (left - right)\
+      \ / denominator\n            correction = float(np.clip(correction, -0.5, 0.5))\n\
+      \        signed_peak = peak if peak < fft_size // 2 else peak - fft_size\n \
+      \       return 2.0 * math.pi * (\n            signed_peak + correction\n   \
+      \     ) / fft_size\n\n    def _lr_fhss_header_bits(self, chunk_index):\n   \
+      \     header = struct.pack(\n            '>HHHH',\n            self._buoy_id,\n\
+      \            self._transfer_id,\n            int(chunk_index) & 0xFFFF,\n  \
+      \          self._total_chunks,\n        )\n        bits = np.concatenate((\n\
+      \            self.ASM_BITS,\n            np.unpackbits(\n                np.frombuffer(header,\
+      \ dtype=np.uint8),\n                bitorder='big',\n            ),\n      \
+      \  ))\n        repeats = int(math.ceil(\n            self.LR_FHSS_HEADER_BITS\
+      \ / len(bits)\n        ))\n        return np.tile(bits, repeats)[:self.LR_FHSS_HEADER_BITS]\n\
+      \n    def _lr_fhss_hop_offsets(self, count, chunk_index):\n        channels\
+      \ = np.arange(-17, 18, dtype=np.float64)\n        channels *= self.LR_FHSS_HOP_GRID_HZ\n\
+      \        state = (\n            self._random_seed\n            ^ (self._transfer_id\
+      \ << 8)\n            ^ (int(chunk_index) * 0x9E3779B1)\n        ) & 0xFFFFFFFF\n\
+      \        offsets = np.empty(int(count), dtype=np.float64)\n        previous\
+      \ = -1\n        for index in range(int(count)):\n            state = (\n   \
+      \             1664525 * state + 1013904223\n            ) & 0xFFFFFFFF\n   \
+      \         selected = int(state % len(channels))\n            if selected ==\
+      \ previous:\n                selected = (selected + 11) % len(channels)\n  \
+      \          offsets[index] = channels[selected]\n            previous = selected\n\
+      \        return offsets\n\n    def _lr_fhss_modulate_hop(self, bits, center_hz):\n\
+      \        bits = np.asarray(bits, dtype=np.uint8)\n        signs = 1.0 - 2.0\
+      \ * bits.astype(np.float64)\n        frequencies = (\n            float(center_hz)\n\
+      \            + self._lr_fhss_deviation_hz\n            * np.repeat(signs, self.LR_FHSS_SPS)\n\
+      \        )\n        sample_rate = (\n            self._uplink_symbol_rate *\
+      \ self.LR_FHSS_SPS\n        )\n        phase = np.cumsum(\n            2.0 *\
+      \ math.pi * frequencies / sample_rate\n        )\n        amplitude = math.sqrt(self.LR_FHSS_CODE_RATE)\n\
+      \        return (\n            amplitude * np.exp(1j * phase)\n        ).astype(np.complex64)\n\
+      \n    def _lr_fhss_demodulate_hop(\n        self,\n        received,\n     \
+      \   center_hz,\n        residual_doppler_hz,\n        bit_count,\n    ):\n \
+      \       sample_rate = (\n            self._uplink_symbol_rate * self.LR_FHSS_SPS\n\
+      \        )\n        sample_index = np.arange(\n            len(received),\n\
+      \            dtype=np.float64,\n        )\n        dehopped = received * np.exp(\n\
+      \            -1j\n            * 2.0\n            * math.pi\n            * (float(center_hz)\
+      \ + residual_doppler_hz)\n            * sample_index\n            / sample_rate\n\
+      \        )\n        expected = int(bit_count) * self.LR_FHSS_SPS\n        if\
+      \ len(dehopped) != expected:\n            return None\n        symbols = dehopped.reshape(\n\
+      \            int(bit_count),\n            self.LR_FHSS_SPS,\n        )\n   \
+      \     local_index = np.arange(\n            self.LR_FHSS_SPS,\n            dtype=np.float64,\n\
+      \        )\n        plus = np.exp(\n            1j\n            * 2.0\n    \
+      \        * math.pi\n            * self._lr_fhss_deviation_hz\n            *\
+      \ local_index\n            / sample_rate\n        )\n        minus = np.conj(plus)\n\
+      \        plus_score = np.abs(symbols @ np.conj(plus))\n        minus_score =\
+      \ np.abs(symbols @ np.conj(minus))\n        return (minus_score > plus_score).astype(np.uint8)\n\
+      \n    def _lr_fhss_link(\n        self,\n        coded,\n        residual_doppler_hz,\n\
+      \        chunk_index,\n    ):\n        payload_bits = np.concatenate((self.ASM_BITS,\
+      \ coded))\n        fragment_count = int(math.ceil(\n            len(payload_bits)\
+      \ / self.LR_FHSS_FRAGMENT_BITS\n        ))\n        hop_count = (\n        \
+      \    self.LR_FHSS_HEADER_REPLICAS + fragment_count\n        )\n        offsets\
+      \ = self._lr_fhss_hop_offsets(\n            hop_count,\n            chunk_index,\n\
+      \        )\n        header_bits = self._lr_fhss_header_bits(chunk_index)\n \
+      \       clean_hops = []\n        for replica in range(self.LR_FHSS_HEADER_REPLICAS):\n\
+      \            clean_hops.append(self._lr_fhss_modulate_hop(\n               \
+      \ header_bits,\n                offsets[replica],\n            ))\n        for\
+      \ fragment in range(fragment_count):\n            start = fragment * self.LR_FHSS_FRAGMENT_BITS\n\
+      \            stop = start + self.LR_FHSS_FRAGMENT_BITS\n            fragment_bits\
+      \ = payload_bits[start:stop]\n            if len(fragment_bits) < self.LR_FHSS_FRAGMENT_BITS:\n\
+      \                fragment_bits = np.pad(\n                    fragment_bits,\n\
+      \                    (\n                        0,\n                       \
+      \ self.LR_FHSS_FRAGMENT_BITS\n                        - len(fragment_bits),\n\
+      \                    ),\n                )\n            clean_hops.append(self._lr_fhss_modulate_hop(\n\
+      \                fragment_bits,\n                offsets[\n                \
+      \    self.LR_FHSS_HEADER_REPLICAS + fragment\n                ],\n         \
+      \   ))\n        clean = np.concatenate(clean_hops)\n        sample_rate = (\n\
+      \            self._uplink_symbol_rate * self.LR_FHSS_SPS\n        )\n      \
+      \  received = self._channel(\n            clean,\n            self._uplink_ebn0_db,\n\
+      \            sample_rate,\n            residual_doppler_hz,\n            self._rng_uplink,\n\
+      \            energy_scale=(\n                self.LR_FHSS_SPS\n            \
+      \    * self.LR_FHSS_CODE_RATE\n            ),\n        )\n\n        position\
+      \ = 0\n        header_samples = (\n            self.LR_FHSS_HEADER_BITS * self.LR_FHSS_SPS\n\
+      \        )\n        header_locks = 0\n        for replica in range(self.LR_FHSS_HEADER_REPLICAS):\n\
+      \            segment = received[\n                position:position + header_samples\n\
+      \            ]\n            recovered = self._lr_fhss_demodulate_hop(\n    \
+      \            segment,\n                offsets[replica],\n                residual_doppler_hz,\n\
+      \                self.LR_FHSS_HEADER_BITS,\n            )\n            if (\n\
+      \                recovered is not None\n                and int(np.count_nonzero(\n\
+      \                    recovered != header_bits\n                )) <= 18\n  \
+      \          ):\n                header_locks += 1\n            position += header_samples\n\
+      \n        recovered_fragments = []\n        fragment_samples = (\n         \
+      \   self.LR_FHSS_FRAGMENT_BITS * self.LR_FHSS_SPS\n        )\n        for fragment\
+      \ in range(fragment_count):\n            segment = received[\n             \
+      \   position:position + fragment_samples\n            ]\n            recovered\
+      \ = self._lr_fhss_demodulate_hop(\n                segment,\n              \
+      \  offsets[\n                    self.LR_FHSS_HEADER_REPLICAS + fragment\n \
+      \               ],\n                residual_doppler_hz,\n                self.LR_FHSS_FRAGMENT_BITS,\n\
+      \            )\n            if recovered is None:\n                recovered\
+      \ = np.zeros(\n                    self.LR_FHSS_FRAGMENT_BITS,\n           \
+      \         dtype=np.uint8,\n                )\n            recovered_fragments.append(recovered)\n\
+      \            position += fragment_samples\n\n        self._lr_header_locks =\
+      \ header_locks\n        self._lr_hop_lock = int(header_locks >= 2)\n       \
+      \ if not self._lr_hop_lock:\n            return received.astype(np.complex64),\
+      \ None\n        hard = np.concatenate(recovered_fragments)[\n            :len(payload_bits)\n\
+      \        ]\n        return received.astype(np.complex64), hard\n\n    @staticmethod\n\
+      \    def _ldpc_neighbors(bit_count):\n        indices = np.arange(int(bit_count),\
+      \ dtype=np.int64)\n        return np.column_stack((\n            indices,\n\
+      \            (7 * indices + 3) % int(bit_count),\n            (13 * indices\
+      \ + 11) % int(bit_count),\n        ))\n\n    def _ldpc_encode(self, information):\n\
+      \        data = np.asarray(information, dtype=np.uint8)\n        neighbors =\
+      \ self._ldpc_neighbors(len(data))\n        parity = np.zeros(len(data), dtype=np.uint8)\n\
+      \        np.bitwise_xor.at(\n            parity,\n            neighbors.reshape(-1),\n\
+      \            np.repeat(data, 3),\n        )\n        return np.concatenate((data,\
+      \ parity))\n\n    def _ldpc_decode(self, coded):\n        coded = np.asarray(coded,\
+      \ dtype=np.uint8)\n        if len(coded) % 2:\n            return None\n   \
+      \     information_bits = len(coded) // 2\n        data = coded[:information_bits].copy()\n\
+      \        parity_rx = coded[information_bits:].copy()\n        neighbors = self._ldpc_neighbors(information_bits)\n\
+      \        for _ in range(12):\n            parity_calc = np.zeros(\n        \
+      \        information_bits,\n                dtype=np.uint8,\n            )\n\
+      \            np.bitwise_xor.at(\n                parity_calc,\n            \
+      \    neighbors.reshape(-1),\n                np.repeat(data, 3),\n         \
+      \   )\n            syndrome = parity_rx ^ parity_calc\n            if not np.any(syndrome):\n\
+      \                break\n            scores = np.sum(\n                syndrome[neighbors],\n\
+      \                axis=1,\n            )\n            flips = scores >= 3\n \
+      \           if not np.any(flips):\n                break\n            data[flips]\
+      \ ^= 1\n        return data\n\n    def _oqpsk_modulate(self, bits):\n      \
+      \  bits = np.asarray(bits, dtype=np.uint8)\n        if len(bits) % 2:\n    \
+      \        bits = np.pad(bits, (0, 1))\n        i_symbols = (\n            1.0\
+      \ - 2.0 * bits[0::2].astype(np.float64)\n        )\n        q_symbols = (\n\
+      \            1.0 - 2.0 * bits[1::2].astype(np.float64)\n        )\n        half_symbol\
+      \ = self.OQPSK_SPS // 2\n        impulse_length = (\n            len(i_symbols)\
+      \ * self.OQPSK_SPS + half_symbol\n        )\n        i_impulses = np.zeros(impulse_length)\n\
+      \        q_impulses = np.zeros(impulse_length)\n        i_impulses[\n      \
+      \      :len(i_symbols) * self.OQPSK_SPS:self.OQPSK_SPS\n        ] = i_symbols\n\
+      \        q_impulses[\n            half_symbol:\n            half_symbol + len(q_symbols)\
+      \ * self.OQPSK_SPS:\n            self.OQPSK_SPS\n        ] = q_symbols\n   \
+      \     i_wave = np.convolve(\n            i_impulses,\n            self._rrc_taps,\n\
+      \            mode='full',\n        )\n        q_wave = np.convolve(\n      \
+      \      q_impulses,\n            self._rrc_taps,\n            mode='full',\n\
+      \        )\n        amplitude = math.sqrt(self.OQPSK_CODE_RATE / 2.0)\n    \
+      \    return amplitude * (i_wave + 1j * q_wave)\n\n    def _oqpsk_link(self,\
+      \ coded, residual_doppler_hz):\n        payload_bits = np.concatenate((self.ASM_BITS,\
+      \ coded))\n        preamble = np.tile(\n            np.array([1, 1, 0, 0], dtype=np.uint8),\n\
+      \            self.PREAMBLE_BITS // 4,\n        )\n        transmit_bits = np.concatenate((preamble,\
+      \ payload_bits))\n        clean = self._oqpsk_modulate(transmit_bits)\n    \
+      \    sample_rate = (\n            self._downlink_symbol_rate * self.OQPSK_SPS\n\
+      \        )\n        received = self._channel(\n            clean,\n        \
+      \    self._downlink_ebn0_db,\n            sample_rate,\n            residual_doppler_hz,\n\
+      \            self._rng_downlink,\n            energy_scale=self.OQPSK_CODE_RATE\
+      \ / self.OQPSK_SPS,\n        )\n        acquisition_bits = (\n            self.PREAMBLE_BITS\
+      \ + len(self.ASM_BITS)\n        )\n        acquisition_samples = min(\n    \
+      \        len(received),\n            (\n                acquisition_bits //\
+      \ 2 * self.OQPSK_SPS\n                + len(self._rrc_taps)\n            ),\n\
+      \        )\n        omega = self._estimate_omega(\n            received[:acquisition_samples],\n\
+      \            clean[:acquisition_samples],\n        )\n        sample_index =\
+      \ np.arange(\n            len(received),\n            dtype=np.float64,\n  \
+      \      )\n        corrected = received * np.exp(\n            -1j * omega *\
+      \ sample_index\n        )\n        phase = np.angle(np.vdot(\n            clean[:acquisition_samples],\n\
+      \            corrected[:acquisition_samples],\n        ))\n        corrected\
+      \ *= np.exp(-1j * phase)\n        matched_i = np.convolve(\n            corrected.real,\n\
+      \            self._rrc_taps,\n            mode='full',\n        )\n        matched_q\
+      \ = np.convolve(\n            corrected.imag,\n            self._rrc_taps,\n\
+      \            mode='full',\n        )\n        symbol_count = len(transmit_bits)\
+      \ // 2\n        delay = len(self._rrc_taps) - 1\n        i_indices = (\n   \
+      \         delay\n            + np.arange(symbol_count) * self.OQPSK_SPS\n  \
+      \      )\n        q_indices = i_indices + self.OQPSK_SPS // 2\n        if (\n\
+      \            i_indices[-1] >= len(matched_i)\n            or q_indices[-1] >=\
+      \ len(matched_q)\n        ):\n            return received.astype(np.complex64),\
+      \ None\n        hard = np.empty(2 * symbol_count, dtype=np.uint8)\n        hard[0::2]\
+      \ = (matched_i[i_indices] < 0.0)\n        hard[1::2] = (matched_q[q_indices]\
+      \ < 0.0)\n        return (\n            received.astype(np.complex64),\n   \
+      \         hard[self.PREAMBLE_BITS:],\n        )\n\n    def _encode_body_dr8(self,\
+      \ body):\n        bits = np.unpackbits(\n            np.frombuffer(body, dtype=np.uint8),\n\
+      \            bitorder='big',\n        )\n        return self._conv_encode_dr8(bits)\n\
+      \n    def _recover_body_dr8(self, hard_bits, body_bytes):\n        expected_coded\
+      \ = 3 * (8 * body_bytes + self.TAIL_BITS)\n        expected_total = len(self.ASM_BITS)\
+      \ + expected_coded\n        if hard_bits is None or len(hard_bits) != expected_total:\n\
+      \            return None\n        asm_errors = int(np.count_nonzero(\n     \
+      \       hard_bits[:len(self.ASM_BITS)] != self.ASM_BITS\n        ))\n      \
+      \  if asm_errors > 2:\n            return None\n        decoded = self._viterbi_decode_dr8(\n\
+      \            hard_bits[len(self.ASM_BITS):]\n        )\n        if decoded is\
+      \ None or len(decoded) != 8 * body_bytes:\n            return None\n       \
+      \ return np.packbits(decoded, bitorder='big').tobytes()\n\n    def _encode_body_ldpc(self,\
+      \ body):\n        bits = np.unpackbits(\n            np.frombuffer(body, dtype=np.uint8),\n\
+      \            bitorder='big',\n        )\n        return self._ldpc_encode(bits)\n\
+      \n    def _recover_body_ldpc(self, hard_bits, body_bytes):\n        information_bits\
+      \ = 8 * body_bytes\n        expected_coded = 2 * information_bits\n        expected_total\
+      \ = len(self.ASM_BITS) + expected_coded\n        if hard_bits is None or len(hard_bits)\
+      \ != expected_total:\n            return None\n        asm_errors = int(np.count_nonzero(\n\
+      \            hard_bits[:len(self.ASM_BITS)] != self.ASM_BITS\n        ))\n \
+      \       if asm_errors > 2:\n            return None\n        decoded = self._ldpc_decode(\n\
+      \            hard_bits[len(self.ASM_BITS):]\n        )\n        if decoded is\
+      \ None or len(decoded) != information_bits:\n            return None\n     \
+      \   return np.packbits(decoded, bitorder='big').tobytes()\n\n    @property\n\
+      \    def _inner_body_bytes(self):\n        return (\n            self.INNER_HEADER_BYTES\n\
+      \            + self._chunk_bytes\n            + self.CRC_BYTES\n        )\n\n\
+      \    @property\n    def _outer_body_bytes(self):\n        return (\n       \
+      \     self.OUTER_HEADER_BYTES\n            + self._inner_body_bytes\n      \
+      \      + self.CRC_BYTES\n        )\n\n    def _make_inner_body(self, chunk_index):\n\
+      \        chunk = self._chunks[chunk_index]\n        header = struct.pack(\n\
+      \            '>BHHHHB',\n            1,\n            self._buoy_id,\n      \
+      \      self._transfer_id,\n            chunk_index,\n            self._total_chunks,\n\
+      \            len(chunk),\n        )\n        protected = header + chunk.ljust(self._chunk_bytes,\
+      \ b'\\x00')\n        crc = zlib.crc32(protected) & 0xFFFFFFFF\n        return\
+      \ protected + struct.pack('>I', crc)\n\n    def _parse_inner_body(self, body):\n\
+      \        if body is None or len(body) != self._inner_body_bytes:\n         \
+      \   return None\n        protected = body[:-self.CRC_BYTES]\n        received_crc\
+      \ = struct.unpack(\n            '>I',\n            body[-self.CRC_BYTES:],\n\
+      \        )[0]\n        if zlib.crc32(protected) & 0xFFFFFFFF != received_crc:\n\
+      \            return None\n        try:\n            (\n                version,\n\
+      \                buoy_id,\n                transfer_id,\n                chunk_index,\n\
+      \                total_chunks,\n                length,\n            ) = struct.unpack(\n\
+      \                '>BHHHHB',\n                protected[:self.INNER_HEADER_BYTES],\n\
+      \            )\n        except struct.error:\n            return None\n    \
+      \    if (\n            version != 1\n            or buoy_id != self._buoy_id\n\
+      \            or transfer_id != self._transfer_id\n            or total_chunks\
+      \ != self._total_chunks\n            or chunk_index >= total_chunks\n      \
+      \      or length > self._chunk_bytes\n        ):\n            return None\n\
+      \        payload_field = protected[self.INNER_HEADER_BYTES:]\n        if len(payload_field)\
+      \ != self._chunk_bytes:\n            return None\n        return {\n       \
+      \     'body': body,\n            'index': chunk_index,\n            'total':\
+      \ total_chunks,\n            'chunk': payload_field[:length],\n        }\n\n\
+      \    def _make_outer_body(self, inner_body):\n        status = 1 if inner_body\
+      \ is not None else 0\n        relay_payload = (\n            inner_body\n  \
+      \          if inner_body is not None\n            else bytes(self._inner_body_bytes)\n\
+      \        )\n        header = struct.pack(\n            '>BHHIB',\n         \
+      \   1,\n            self._satellite_id,\n            self._relay_sequence,\n\
+      \            int(time.time()) & 0xFFFFFFFF,\n            status,\n        )\n\
+      \        protected = header + relay_payload\n        crc = zlib.crc32(protected)\
+      \ & 0xFFFFFFFF\n        self._relay_sequence = (self._relay_sequence + 1) &\
+      \ 0xFFFF\n        return protected + struct.pack('>I', crc)\n\n    def _parse_outer_body(self,\
+      \ body):\n        if body is None or len(body) != self._outer_body_bytes:\n\
+      \            return None\n        protected = body[:-self.CRC_BYTES]\n     \
+      \   received_crc = struct.unpack(\n            '>I',\n            body[-self.CRC_BYTES:],\n\
+      \        )[0]\n        if zlib.crc32(protected) & 0xFFFFFFFF != received_crc:\n\
+      \            return None\n        try:\n            (\n                version,\n\
+      \                satellite_id,\n                relay_sequence,\n          \
+      \      relay_timestamp,\n                status,\n            ) = struct.unpack(\n\
+      \                '>BHHIB',\n                protected[:self.OUTER_HEADER_BYTES],\n\
+      \            )\n        except struct.error:\n            return None\n    \
+      \    if (\n            version != 1\n            or satellite_id != self._satellite_id\n\
+      \            or status not in (0, 1)\n        ):\n            return None\n\
+      \        return {\n            'status': status,\n            'relay_sequence':\
+      \ relay_sequence,\n            'relay_timestamp': relay_timestamp,\n       \
+      \     'inner_body': protected[self.OUTER_HEADER_BYTES:],\n        }\n\n    def\
+      \ _write_stage_file(self, stage, chunks, final_path):\n        contiguous =\
+      \ []\n        for index in range(self._total_chunks):\n            if index\
+      \ not in chunks:\n                break\n            contiguous.append(chunks[index])\n\
+      \        partial_bytes = b''.join(contiguous)\n        try:\n            with\
+      \ open(final_path + '.partial', 'wb') as handle:\n                handle.write(partial_bytes)\n\
+      \            if len(chunks) != self._total_chunks:\n                return 0\n\
+      \            reconstructed = b''.join(\n                chunks[index]\n    \
+      \            for index in range(self._total_chunks)\n            )\n       \
+      \     temporary = final_path + '.tmp'\n            with open(temporary, 'wb')\
+      \ as handle:\n                handle.write(reconstructed)\n                handle.flush()\n\
+      \            os.replace(temporary, final_path)\n            exact = int(\n \
+      \               hashlib.sha256(reconstructed).hexdigest()\n                ==\
+      \ self._source_sha256\n                and reconstructed == self._payload\n\
+      \            )\n            printed_attribute = (\n                '_trevo_complete_printed'\n\
+      \                if stage == 'TREVO'\n                else '_ground_complete_printed'\n\
+      \            )\n            if not getattr(self, printed_attribute):\n     \
+      \           print(\n                    '{} FILE COMPLETE bytes={} SHA-256={}\
+      \ PASS={}'.format(\n                        stage,\n                       \
+      \ len(reconstructed),\n                        hashlib.sha256(reconstructed).hexdigest(),\n\
+      \                        exact,\n                    )\n                )\n\
+      \                try:\n                    print(\n                        '{}\
+      \ TEXT:\\n{}'.format(\n                            stage,\n                \
+      \            reconstructed.decode('utf-8'),\n                        )\n   \
+      \                 )\n                except UnicodeDecodeError:\n          \
+      \          print('{} payload is not valid UTF-8'.format(stage))\n          \
+      \      setattr(self, printed_attribute, True)\n            return exact\n  \
+      \      except OSError as error:\n            if not self._storage_error_reported:\n\
+      \                print(\n                    'POC storage error for {}: {}'.format(\n\
+      \                        final_path,\n                        error,\n     \
+      \               )\n                )\n                self._storage_error_reported\
+      \ = True\n            return 0\n\n    def _accept_stage_chunk(self, stage, parsed):\n\
+      \        chunks = (\n            self._trevo_chunks\n            if stage ==\
+      \ 'TREVO'\n            else self._ground_chunks\n        )\n        chunks.setdefault(parsed['index'],\
+      \ parsed['chunk'])\n        path = (\n            self._trevo_output_path\n\
+      \            if stage == 'TREVO'\n            else self._ground_output_path\n\
+      \        )\n        exact = self._write_stage_file(stage, chunks, path)\n  \
+      \      if stage == 'TREVO':\n            self._trevo_file_match = exact\n  \
+      \      else:\n            self._ground_file_match = exact\n\n    def _raw_doppler(self,\
+      \ carrier_hz):\n        return (\n            carrier_hz\n            * self._radial_velocity_mps\n\
+      \            / self.SPEED_OF_LIGHT\n        )\n\n    def _current_metrics(self):\n\
+      \        uplink_raw = self._raw_doppler(self._uplink_carrier_hz)\n        downlink_raw\
+      \ = self._raw_doppler(self._downlink_carrier_hz)\n        residual_scale = 1.0\
+      \ - self._doppler_compensation\n        return np.array([\n            self._buoy_packets_sent,\n\
+      \            len(self._trevo_chunks),\n            self._trevo_rejected,\n \
+      \           100.0 * len(self._trevo_chunks) / self._total_chunks,\n        \
+      \    self._trevo_file_match,\n            self._relay_frames_sent,\n       \
+      \     len(self._ground_chunks),\n            self._ground_rejected,\n      \
+      \      100.0 * len(self._ground_chunks) / self._total_chunks,\n            self._ground_file_match,\n\
+      \            uplink_raw / 1000.0,\n            uplink_raw * residual_scale,\n\
+      \            downlink_raw / 1000.0,\n            downlink_raw * residual_scale,\n\
+      \            self._lr_header_locks,\n            self._lr_hop_lock,\n      \
+      \      self._last_trevo_crc,\n            self._last_ground_crc,\n        ],\
+      \ dtype=np.float32)\n\n    def _append_report(\n        self,\n        chunk_index,\n\
+      \        trevo_frame_valid,\n        ground_frame_valid,\n    ):\n        metrics\
+      \ = self._current_metrics()\n        try:\n            with open(\n        \
+      \        self._report_path,\n                'a',\n                newline='',\n\
+      \                encoding='utf-8',\n            ) as handle:\n             \
+      \   csv.writer(handle).writerow([\n                    '{:.6f}'.format(time.time()),\n\
+      \                    self._buoy_packets_sent,\n                    chunk_index,\n\
+      \                    self._total_chunks,\n                    '{:.3f}'.format(self._uplink_ebn0_db),\n\
+      \                    '{:.3f}'.format(self._downlink_ebn0_db),\n            \
+      \        '{:.3f}'.format(self._radial_velocity_mps),\n                    '{:.6f}'.format(self._doppler_compensation),\n\
+      \                    '{:.9f}'.format(metrics[10]),\n                    '{:.9f}'.format(metrics[11]),\n\
+      \                    '{:.9f}'.format(metrics[12]),\n                    '{:.9f}'.format(metrics[13]),\n\
+      \                    int(trevo_frame_valid),\n                    len(self._trevo_chunks),\n\
+      \                    self._trevo_file_match,\n                    int(ground_frame_valid),\n\
+      \                    len(self._ground_chunks),\n                    self._ground_file_match,\n\
+      \                    int(metrics[14]),\n                    int(metrics[15]),\n\
+      \                    int(metrics[16]),\n                    int(metrics[17]),\n\
+      \                ])\n        except OSError as error:\n            if not self._storage_error_reported:\n\
+      \                print(\n                    'POC report error for {}: {}'.format(\n\
+      \                        self._report_path,\n                        error,\n\
+      \                    )\n                )\n                self._storage_error_reported\
+      \ = True\n\n    def _simulate_next_packet(self):\n        if not self._outputs_prepared:\n\
+      \            self._prepare_output_files()\n        chunk_index = self._next_chunk\n\
+      \        self._next_chunk = (\n            self._next_chunk + 1\n        ) %\
+      \ self._total_chunks\n        self._buoy_packets_sent += 1\n\n        uplink_raw\
+      \ = self._raw_doppler(self._uplink_carrier_hz)\n        downlink_raw = self._raw_doppler(\n\
+      \            self._downlink_carrier_hz\n        )\n        residual_scale =\
+      \ 1.0 - self._doppler_compensation\n\n        inner_body_tx = self._make_inner_body(chunk_index)\n\
+      \        uplink_coded = self._encode_body_dr8(inner_body_tx)\n        uplink_waveform,\
+      \ uplink_hard = self._lr_fhss_link(\n            uplink_coded,\n           \
+      \ uplink_raw * residual_scale,\n            chunk_index,\n        )\n      \
+      \  inner_body_rx = self._recover_body_dr8(\n            uplink_hard,\n     \
+      \       self._inner_body_bytes,\n        )\n        trevo_parsed = self._parse_inner_body(inner_body_rx)\n\
+      \        trevo_valid = trevo_parsed is not None\n        self._last_trevo_crc\
+      \ = int(trevo_valid)\n        if trevo_valid:\n            self._accept_stage_chunk('TREVO',\
+      \ trevo_parsed)\n        else:\n            self._trevo_rejected += 1\n\n  \
+      \      outer_body_tx = self._make_outer_body(\n            trevo_parsed['body']\
+      \ if trevo_valid else None\n        )\n        self._relay_frames_sent += 1\n\
+      \        downlink_coded = self._encode_body_ldpc(outer_body_tx)\n        downlink_waveform,\
+      \ downlink_hard = self._oqpsk_link(\n            downlink_coded,\n         \
+      \   downlink_raw * residual_scale,\n        )\n        outer_body_rx = self._recover_body_ldpc(\n\
+      \            downlink_hard,\n            self._outer_body_bytes,\n        )\n\
+      \        outer_parsed = self._parse_outer_body(outer_body_rx)\n        self._last_ground_crc\
+      \ = int(outer_parsed is not None)\n        ground_valid = False\n        if\
+      \ outer_parsed is None:\n            self._ground_rejected += 1\n        elif\
+      \ outer_parsed['status'] == 1:\n            ground_parsed = self._parse_inner_body(\n\
+      \                outer_parsed['inner_body']\n            )\n            if ground_parsed\
+      \ is None:\n                self._ground_rejected += 1\n            else:\n\
+      \                ground_valid = True\n                self._accept_stage_chunk('GROUND',\
+      \ ground_parsed)\n\n        cycle_length = max(\n            len(uplink_waveform),\n\
+      \            len(downlink_waveform),\n        ) + self.GUARD_SAMPLES\n     \
+      \   self._uplink_buffer = np.zeros(\n            cycle_length,\n           \
+      \ dtype=np.complex64,\n        )\n        self._downlink_buffer = np.zeros(\n\
+      \            cycle_length,\n            dtype=np.complex64,\n        )\n   \
+      \     self._uplink_buffer[:len(uplink_waveform)] = uplink_waveform\n       \
+      \ self._downlink_buffer[:len(downlink_waveform)] = (\n            downlink_waveform\n\
+      \        )\n        self._wave_position = 0\n        self._metric_values = self._current_metrics()\n\
+      \        self._append_report(\n            chunk_index,\n            trevo_valid,\n\
+      \            ground_valid,\n        )\n        if (\n            self._buoy_packets_sent\
+      \ == 1\n            or self._buoy_packets_sent % self._total_chunks == 0\n \
+      \       ):\n            print(\n                'POC packets={} TREVO={}/{}\
+      \ reject={} '\n                'GROUND={}/{} reject={}'.format(\n          \
+      \          self._buoy_packets_sent,\n                    len(self._trevo_chunks),\n\
+      \                    self._total_chunks,\n                    self._trevo_rejected,\n\
+      \                    len(self._ground_chunks),\n                    self._total_chunks,\n\
+      \                    self._ground_rejected,\n                )\n           \
+      \ )\n\n    def work(self, input_items, output_items):\n        requested = min(len(output)\
+      \ for output in output_items)\n        if requested <= 0:\n            return\
+      \ 0\n        produced = 0\n        with self._lock:\n            while produced\
+      \ < requested:\n                if self._wave_position >= len(self._uplink_buffer):\n\
+      \                    self._simulate_next_packet()\n                available\
+      \ = (\n                    len(self._uplink_buffer) - self._wave_position\n\
+      \                )\n                count = min(requested - produced, available)\n\
+      \                source_slice = slice(\n                    self._wave_position,\n\
+      \                    self._wave_position + count,\n                )\n     \
+      \           output_slice = slice(produced, produced + count)\n             \
+      \   output_items[0][output_slice] = (\n                    self._uplink_buffer[source_slice]\n\
+      \                )\n                output_items[1][output_slice] = (\n    \
+      \                self._downlink_buffer[source_slice]\n                )\n  \
+      \              for port, value in enumerate(\n                    self._metric_values,\n\
+      \                    start=2,\n                ):\n                    output_items[port][output_slice]\
+      \ = value\n                self._wave_position += count\n                produced\
+      \ += count\n        return produced\n"
+    affinity: ''
+    alias: ''
+    buoy_id: buoy_id
+    chunk_bytes: chunk_bytes
+    comment: ''
+    doppler_compensation: doppler_compensation
+    downlink_carrier_hz: downlink_carrier_hz
+    downlink_ebn0_db: downlink_ebn0_db
+    downlink_symbol_rate: downlink_symbol_rate
+    ground_output_path: ground_output_path
+    input_path: input_path
+    lr_fhss_deviation_hz: lr_fhss_deviation_hz
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    radial_velocity_mps: radial_velocity_mps
+    random_seed: random_seed
+    report_path: report_path
+    rrc_alpha: rrc_alpha
+    satellite_id: satellite_id
+    trevo_output_path: trevo_output_path
+    uplink_carrier_hz: uplink_carrier_hz
+    uplink_ebn0_db: uplink_ebn0_db
+    uplink_symbol_rate: uplink_symbol_rate
+  states:
+    _io_cache: ('LR-FHSS to OQPSK File Transfer Engine', 'blk', [('input_path', "'./BAHR_lr_fhss_oqpsk_test_payload.txt'"),
+      ('trevo_output_path', "'./poc_trevo_received.txt'"), ('ground_output_path',
+      "'./poc_ground_received.txt'"), ('report_path', "'./poc_file_transfer_report.csv'"),
+      ('chunk_bytes', '32'), ('buoy_id', '1'), ('satellite_id', '1'), ('uplink_ebn0_db',
+      '12.0'), ('downlink_ebn0_db', '17.0'), ('radial_velocity_mps', '7600.0'), ('doppler_compensation',
+      '0.995'), ('uplink_carrier_hz', '868300000.0'), ('downlink_carrier_hz', '2250000000.0'),
+      ('uplink_symbol_rate', '488.28125'), ('downlink_symbol_rate', '250000.0'), ('rrc_alpha',
+      '0.35'), ('lr_fhss_deviation_hz', '122.0'), ('random_seed', '20260726')], [],
+      [('0', 'complex', 1), ('1', 'complex', 1), ('2', 'float', 1), ('3', 'float',
+      1), ('4', 'float', 1), ('5', 'float', 1), ('6', 'float', 1), ('7', 'float',
+      1), ('8', 'float', 1), ('9', 'float', 1), ('10', 'float', 1), ('11', 'float',
+      1), ('12', 'float', 1), ('13', 'float', 1), ('14', 'float', 1), ('15', 'float',
+      1), ('16', 'float', 1), ('17', 'float', 1), ('18', 'float', 1), ('19', 'float',
+      1)], '', [])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [280, 400.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_doppler_proof
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("black", "black")
+    color10: ("black", "black")
+    color2: ("black", "black")
+    color3: ("black", "black")
+    color4: ("black", "black")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: ''
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,2,1,1
+    label1: Uplink raw Doppler
+    label10: ''
+    label2: Uplink residual
+    label3: Downlink raw Doppler
+    label4: Downlink residual
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '100000'
+    min: '-100000'
+    name: '"Doppler Applied to Both Hops"'
+    nconnections: '4'
+    type: float
+    unit1: kHz
+    unit10: ''
+    unit2: Hz
+    unit3: kHz
+    unit4: Hz
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1088, 776.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_downlink_channel
+  id: qtgui_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    bw: downlink_sample_rate
+    comment: ''
+    fc: downlink_carrier_hz
+    fftsize: '2048'
+    gui_hint: 1,2,1,2
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"STAGE 2: GROUND RX - 2.25 GHz OQPSK"'
+    plotconst: 'True'
+    plotfreq: 'True'
+    plottime: 'True'
+    plotwaterfall: 'True'
+    rate: '10'
+    showports: 'False'
+    showrf: 'True'
+    type: complex
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1088, 392.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_lr_fhss_lock
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("black", "black")
+    color10: ("black", "black")
+    color2: ("black", "black")
+    color3: ("black", "black")
+    color4: ("black", "black")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: ''
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 3,0,1,2
+    label1: LR-FHSS headers locked
+    label10: ''
+    label2: LR-FHSS hop lock
+    label3: TREVO inner CRC
+    label4: Ground outer CRC
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '3'
+    min: '0'
+    name: '"LR-FHSS Acquisition and CRC"'
+    nconnections: '4'
+    type: float
+    unit1: of 3
+    unit10: ''
+    unit2: 0/1
+    unit3: 0/1
+    unit4: 0/1
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [712, 912.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_reassembly_progress
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: dark green
+    color10: dark blue
+    color2: blue
+    color3: magenta
+    color4: dark red
+    color5: cyan
+    color6: black
+    color7: yellow
+    color8: dark red
+    color9: green
+    comment: ''
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 2,3,1,1
+    label1: TREVO file
+    label10: Signal 10
+    label2: Ground file
+    label3: Signal 3
+    label4: Signal 4
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"File Reassembly Progress"'
+    nconnections: '2'
+    size: int(display_rate*5)
+    srate: display_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '50'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.2'
+    width1: '3'
+    width10: '1'
+    width2: '3'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Reconstructed file
+    ymax: '100'
+    ymin: '0'
+    yunit: '%'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1088, 908.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_stage_counts
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("black", "black")
+    color10: ("black", "black")
+    color2: ("black", "black")
+    color3: ("black", "black")
+    color4: ("black", "black")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: ''
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,0,1,1
+    label1: Buoy frames TX
+    label10: ''
+    label2: TREVO unique chunks
+    label3: Relay frames TX
+    label4: Ground unique chunks
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '1000'
+    min: '0'
+    name: '"Three-Stage Packet Flow"'
+    nconnections: '4'
+    type: float
+    unit1: frames
+    unit10: ''
+    unit2: chunks
+    unit3: frames
+    unit4: chunks
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1088, 520.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_stage_integrity
+  id: qtgui_number_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    autoscale: 'True'
+    avg: '0'
+    color1: ("black", "black")
+    color10: ("black", "black")
+    color2: ("black", "black")
+    color3: ("black", "black")
+    color4: ("black", "black")
+    color5: ("black", "black")
+    color6: ("black", "black")
+    color7: ("black", "black")
+    color8: ("black", "black")
+    color9: ("black", "black")
+    comment: ''
+    factor1: '1'
+    factor10: '1'
+    factor2: '1'
+    factor3: '1'
+    factor4: '1'
+    factor5: '1'
+    factor6: '1'
+    factor7: '1'
+    factor8: '1'
+    factor9: '1'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    gui_hint: 2,1,1,1
+    label1: TREVO rejected frames
+    label10: ''
+    label2: TREVO SHA-256 PASS
+    label3: Ground rejected frames
+    label4: Ground SHA-256 PASS
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    max: '100'
+    min: '0'
+    name: '"Integrity Proof"'
+    nconnections: '4'
+    type: float
+    unit1: frames
+    unit10: ''
+    unit2: 0/1
+    unit3: frames
+    unit4: 0/1
+    unit5: ''
+    unit6: ''
+    unit7: ''
+    unit8: ''
+    unit9: ''
+    update_time: '0.2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1088, 648.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_uplink_channel
+  id: qtgui_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    bw: uplink_sample_rate
+    comment: ''
+    fc: uplink_carrier_hz
+    fftsize: '2048'
+    gui_hint: 1,0,1,2
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"STAGE 1: TREVO RX - 868.300 MHz LR-FHSS DR8"'
+    plotconst: 'False'
+    plotfreq: 'True'
+    plottime: 'True'
+    plotwaterfall: 'True'
+    rate: '10'
+    showports: 'False'
+    showrf: 'True'
+    type: complex
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [872, 296.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [blocks_gui_pacer, '0', qtgui_uplink_channel, '0']
+- [epy_three_stage_file_engine, '0', blocks_gui_pacer, '0']
+- [epy_three_stage_file_engine, '1', qtgui_downlink_channel, '0']
+- [epy_three_stage_file_engine, '10', qtgui_reassembly_progress, '1']
+- [epy_three_stage_file_engine, '11', qtgui_stage_integrity, '3']
+- [epy_three_stage_file_engine, '12', qtgui_doppler_proof, '0']
+- [epy_three_stage_file_engine, '13', qtgui_doppler_proof, '1']
+- [epy_three_stage_file_engine, '14', qtgui_doppler_proof, '2']
+- [epy_three_stage_file_engine, '15', qtgui_doppler_proof, '3']
+- [epy_three_stage_file_engine, '16', qtgui_lr_fhss_lock, '0']
+- [epy_three_stage_file_engine, '17', qtgui_lr_fhss_lock, '1']
+- [epy_three_stage_file_engine, '18', qtgui_lr_fhss_lock, '2']
+- [epy_three_stage_file_engine, '19', qtgui_lr_fhss_lock, '3']
+- [epy_three_stage_file_engine, '2', qtgui_stage_counts, '0']
+- [epy_three_stage_file_engine, '3', qtgui_stage_counts, '1']
+- [epy_three_stage_file_engine, '4', qtgui_stage_integrity, '0']
+- [epy_three_stage_file_engine, '5', qtgui_reassembly_progress, '0']
+- [epy_three_stage_file_engine, '6', qtgui_stage_integrity, '1']
+- [epy_three_stage_file_engine, '7', qtgui_stage_counts, '2']
+- [epy_three_stage_file_engine, '8', qtgui_stage_counts, '3']
+- [epy_three_stage_file_engine, '9', qtgui_stage_integrity, '2']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0
