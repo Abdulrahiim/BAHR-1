@@ -29,9 +29,11 @@ flowchart LR
 BAHR-1/
 ├── README.md
 ├── Design/
-│   ├── SAT-1.png                          ← 6U CubeSat CAD model, component layout
+│   ├── Buoy.f3d                           ← Fusion 360 buoy CAD source model (Git LFS)
+│   ├── Buoy Dim.png                       ← NexSens CB-1250 buoy dimensional drawing
 │   ├── Buoy.png                           ← marine buoy CAD model
-│   └── Buoy Dim.png                       ← NexSens CB-1250 buoy dimensional drawing
+│   ├── overall_Assembly.f3z               ← 6U CubeSat overall assembly CAD source model (Git LFS)
+│   └── SAT-1.png                          ← 6U CubeSat CAD model, component layout
 ├── diagrams/
 │   ├── BAHR-1_communications_diagram.md   ← communications chain, every block detailed
 │   └── BAHR-1_full_system_diagram.md      ← full mission architecture, every block detailed
@@ -483,9 +485,9 @@ Every block exercised by the flowgraphs appears in these chains, with its role i
 
 <p align="center"><img src="Design/SAT-1.png" alt="BAHR-1 6U CubeSat CAD model with labeled components" width="900"></p>
 
-**The BAHR-1 6U CubeSat.** Our CAD model with the component layout that the communications chain lives in: the **SDR stack** on top is the TREVO-class payload that runs the receive-validate-store relay (flowgraph `02`), fed by the deployed **antennas**; the cylindrical **RGB+NIR camera** is the secondary payload that images only when a confirmed buoy alert calls for it; and the supporting avionics — **OBC, EPS, GPS, star tracker, sun sensor** — sit inside the 6U **chassis** under four deployed **solar panel** wings.
+**The BAHR-1 6U CubeSat.** Our CAD model (`Design/overall_Assembly.f3z`) with the component layout that the communications chain lives in: the **SDR stack** on top is the TREVO-class payload that runs the receive-validate-store relay (flowgraph `02`), fed by the deployed **antennas**; the cylindrical **RGB+NIR camera** is the secondary payload that images only when a confirmed buoy alert calls for it; and the supporting avionics — **OBC, EPS, GPS, star tracker, sun sensor** — sit inside the 6U **chassis** under four deployed **solar panel** wings.
 
-| Our buoy CAD model | Dimensional baseline (NexSens CB-1250) |
+| Our buoy CAD model (`Design/Buoy.f3d`) | Dimensional baseline (NexSens CB-1250) |
 |:---:|:---:|
 | <img src="Design/Buoy.png" alt="BAHR-1 marine buoy CAD model" width="420"> | <img src="Design/Buoy%20Dim.png" alt="NexSens CB-1250 data buoy dimensional drawing" width="420"> |
 
