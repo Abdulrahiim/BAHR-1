@@ -1,3 +1,9 @@
+[![BAHR-1 mission film](docs/preview.gif)](https://abdulrahiim.github.io/BAHR-1/)
+
+**[▶ Watch the full animated mission film](https://abdulrahiim.github.io/BAHR-1/)**
+
+---
+
 # BAHR-1 — Communications Simulations & Architecture
 
 **SSA SARI-II Mission Concept · Team BAHR**

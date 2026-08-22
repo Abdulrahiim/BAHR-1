@@ -1,0 +1,791 @@
+<title>BAHR-1 Mission Film</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@300;500;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@1,8..60,400&display=swap">
+<style>
+  :root{
+    --space:#04070d; --panel:#080d16; --line:#1b2635;
+    --ink:#dbe4ee; --dim:#8494a8; --faint:#54677e;
+    --amber:#f2a93b; --amber-dim:#a97a2e; --cyan:#6fc4ff;
+    --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Consolas,monospace;
+    --disp:'Saira Condensed','Arial Narrow',Impact,sans-serif;
+    --serif:'Source Serif 4',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--space)}
+  body{
+    background:var(--space); color:var(--ink);
+    font-family:var(--mono); font-size:14px; line-height:1.6;
+    min-height:100vh; padding:0 20px 64px;
+  }
+  .wrap{max-width:1060px;margin:0 auto}
+
+  header{padding:40px 0 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .eyebrow{font-size:11px;letter-spacing:.24em;color:var(--amber);text-transform:uppercase}
+  h1{font-family:var(--disp);font-weight:700;font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:.01em;text-transform:uppercase;margin-top:8px;text-wrap:balance}
+  h1 .thin{font-weight:300;color:var(--dim)}
+  .head-note{font-size:11.5px;color:var(--dim);max-width:34ch;text-align:right;line-height:1.5}
+  @media (max-width:700px){.head-note{text-align:left}}
+
+  /* ---- film frame ---- */
+  .film{position:relative;border:1px solid var(--line);background:#000;border-radius:4px;overflow:hidden}
+  .film canvas{display:block;width:100%;aspect-ratio:16/9;background:#04070d;cursor:pointer}
+  .hud{position:absolute;inset:0;pointer-events:none;font-family:var(--mono)}
+  .hud .corner{position:absolute;width:18px;height:18px;border:1px solid rgba(199,208,218,.28)}
+  .hud .c-tl{top:10px;left:10px;border-right:0;border-bottom:0}
+  .hud .c-tr{top:10px;right:10px;border-left:0;border-bottom:0}
+  .hud .c-bl{bottom:26px;left:10px;border-right:0;border-top:0}
+  .hud .c-br{bottom:26px;right:10px;border-left:0;border-top:0}
+  .hud-top{position:absolute;top:16px;left:24px;right:24px;display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.18em;color:rgba(199,208,218,.75);text-transform:uppercase}
+  #clock{font-variant-numeric:tabular-nums;color:rgba(199,208,218,.9)}
+  .hud-bottom{position:absolute;left:24px;right:24px;bottom:34px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+  .shotlabel{max-width:60%}
+  #shotno{font-size:10px;letter-spacing:.22em;color:var(--amber);text-transform:uppercase}
+  #shottitle{font-family:var(--disp);font-weight:500;font-size:clamp(15px,2.6vw,23px);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);line-height:1.15;margin-top:2px}
+  #shotdata{font-size:10.5px;letter-spacing:.14em;color:rgba(199,208,218,.72);text-align:right;font-variant-numeric:tabular-nums;text-transform:uppercase;white-space:pre-line}
+  @media (max-width:560px){#shotdata{display:none}.shotlabel{max-width:100%}}
+
+  /* progress */
+  .progress{position:absolute;left:0;right:0;bottom:0;height:22px;cursor:pointer;pointer-events:auto;background:linear-gradient(to top,rgba(0,0,0,.55),transparent)}
+  .progress .track{position:absolute;left:0;right:0;bottom:9px;height:2px;background:rgba(199,208,218,.18)}
+  .progress .fill{position:absolute;left:0;bottom:9px;height:2px;background:var(--amber);width:0%}
+  .progress .tick{position:absolute;bottom:7px;width:1px;height:6px;background:rgba(199,208,218,.30)}
+
+  /* title card (DOM, scene 10) */
+  .titlecard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .5s ease;padding:0 24px}
+  .titlecard.on{opacity:1}
+  .titlecard .ar{font-family:var(--serif);font-size:clamp(15px,2.4vw,21px);color:var(--amber);opacity:0;transform:translateY(8px);transition:all .7s ease .1s}
+  .titlecard .name{font-family:var(--disp);font-weight:700;font-size:clamp(58px,12vw,124px);line-height:.95;letter-spacing:.06em;color:var(--ink);opacity:0;transform:translateY(10px);transition:all .8s ease .35s}
+  .titlecard .rule{width:0;height:1px;background:var(--amber);margin:14px 0;transition:width .8s ease .8s}
+  .titlecard .org{font-size:10.5px;letter-spacing:.32em;color:var(--dim);text-transform:uppercase;opacity:0;transition:opacity .8s ease 1s}
+  .titlecard .thesis{font-family:var(--serif);font-style:italic;font-size:clamp(14px,2.4vw,19px);color:rgba(219,228,238,.85);margin-top:20px;opacity:0;transition:opacity 1s ease 1.5s}
+  .titlecard.on .ar,.titlecard.on .name{opacity:1;transform:none}
+  .titlecard.on .rule{width:min(220px,40vw)}
+  .titlecard.on .org,.titlecard.on .thesis{opacity:1}
+
+  /* big play overlay (reduced-motion / ended) */
+  .bigplay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;background:rgba(4,7,13,.25)}
+  .bigplay.on{display:flex}
+  .bigplay button{font-family:var(--mono);font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--space);background:var(--amber);border:0;border-radius:2px;padding:13px 30px 13px 34px;cursor:pointer}
+  .bigplay button:hover{background:#ffc25e}
+  .bigplay button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+  /* ---- controls ---- */
+  .controls{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .btn{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:9px 18px;cursor:pointer;min-width:104px}
+  .btn:hover{border-color:var(--amber-dim);color:var(--amber)}
+  .btn:focus-visible,.chip:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:var(--space)}
+  .btn.primary:hover{background:#ffc25e;color:var(--space)}
+  .kbd-hint{font-size:10.5px;color:var(--faint);letter-spacing:.05em;margin-left:auto}
+  @media (max-width:700px){.kbd-hint{display:none}}
+
+  .chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;padding-bottom:6px}
+  .chip{flex:0 0 auto;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:2px;padding:7px 10px;cursor:pointer;white-space:nowrap}
+  .chip b{color:var(--faint);font-weight:500;margin-right:6px}
+  .chip:hover{color:var(--ink);border-color:var(--faint)}
+  .chip.active{color:var(--amber);border-color:var(--amber-dim)}
+  .chip.active b{color:var(--amber-dim)}
+
+  /* ---- specs ---- */
+  .specs{margin-top:44px;border-top:1px solid var(--line);padding-top:10px}
+  .specs .cap{font-size:10.5px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;margin-bottom:16px}
+  .spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+  .spec{background:var(--panel);padding:14px 16px}
+  .spec .k{font-size:9.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+  .spec .v{font-family:var(--disp);font-weight:500;font-size:21px;letter-spacing:.03em;color:var(--ink);margin-top:4px}
+  .spec .u{font-size:10.5px;color:var(--dim);margin-top:2px}
+  footer{margin-top:36px;font-size:11.5px;color:var(--faint);line-height:1.7;max-width:72ch}
+  footer em{font-family:var(--serif);color:var(--dim)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Saudi Space Agency · SARI-II Mission Concept</div>
+      <h1>BAHR-1 <span class="thin">/ KSA to Orbit</span></h1>
+    </div>
+    <p class="head-note">A 52-second motion study — from the Kingdom to a 550 km, 35° low Earth orbit. Every figure on screen is from the submitted concept.</p>
+  </header>
+
+  <div class="film" id="film">
+    <canvas id="cv" aria-label="Animated motion graphic: the BAHR-1 6U CubeSat rising from Saudi Arabia into a 550 kilometre, 35 degree low Earth orbit, deploying its solar arrays and 868 megahertz helical antenna, then relaying buoy telemetry to the national ground station."></canvas>
+    <div class="hud" aria-hidden="true">
+      <div class="corner c-tl"></div><div class="corner c-tr"></div>
+      <div class="corner c-bl"></div><div class="corner c-br"></div>
+      <div class="hud-top"><span>BAHR-1 · Mission Film</span><span id="clock">T+ 00:00 / 00:52</span></div>
+      <div class="hud-bottom">
+        <div class="shotlabel">
+          <div id="shotno">Shot 01 / 10</div>
+          <div id="shottitle">Establishing</div>
+        </div>
+        <div id="shotdata"></div>
+      </div>
+    </div>
+    <div class="titlecard" id="titlecard" aria-hidden="true">
+      <div class="ar">بحر — the Arabic word for sea</div>
+      <div class="name">BAHR-1</div>
+      <div class="rule"></div>
+      <div class="org">SARI-II Mission Concept · Saudi Space Agency</div>
+      <div class="thesis">“The weakness is not detection — it is delivery.”</div>
+    </div>
+    <div class="bigplay" id="bigplay"><button id="bigplaybtn" type="button">Play film</button></div>
+    <div class="progress" id="progress" role="slider" aria-label="Film timeline" aria-valuemin="0" aria-valuemax="52" aria-valuenow="0" tabindex="0">
+      <div class="track"></div><div class="fill" id="pfill"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="playbtn" type="button">Pause</button>
+    <button class="btn" id="replaybtn" type="button">Replay</button>
+    <span class="kbd-hint">space — play/pause · ← → — previous/next shot</span>
+  </div>
+  <div class="chips" id="chips" role="tablist" aria-label="Shots"></div>
+
+  <section class="specs">
+    <div class="cap">Figures used on screen — BAHR-1 mission concept, 30 Jul 2026</div>
+    <div class="spec-grid">
+      <div class="spec"><div class="k">Platform</div><div class="v">6U</div><div class="u">10 × 20 × 30 cm · ≤ 12 kg</div></div>
+      <div class="spec"><div class="k">Orbit</div><div class="v">550 km</div><div class="u">circular · 35° · 95.6 min</div></div>
+      <div class="spec"><div class="k">Buoy uplink</div><div class="v">868.300 MHz</div><div class="u">LR-FHSS · DR9 325 bit/s</div></div>
+      <div class="spec"><div class="k">Downlink</div><div class="v">2.250 GHz</div><div class="u">OQPSK · LDPC ½ · 250 kbit/s</div></div>
+      <div class="spec"><div class="k">TT&amp;C</div><div class="v">400.15–403 MHz</div><div class="u">independent UHF</div></div>
+      <div class="spec"><div class="k">Contacts</div><div class="v">6–7 / day</div><div class="u">above 10° elevation</div></div>
+    </div>
+  </section>
+
+  <footer>
+    Adapted from the <em>KSA to Orbit</em> motion-graphic brief. Orbit, frequencies, antenna and platform figures are taken directly from the BAHR-1 SARI-II mission concept proposal; the ground-station site is shown at the proposal’s “central Saudi Arabia” placement, and the two buoys at representative Red Sea and Arabian Gulf positions. Coastlines are simplified for the stylised globe.
+  </footer>
+</div>
+
+<script>
+'use strict';
+/* ================= timeline ================= */
+const SCENES=[
+ {n:'Establishing',   d:6, sub:'Earth from high orbit'},
+ {n:'Push-in',        d:6, sub:'Descending toward the Arabian Peninsula'},
+ {n:'Origin pulse',   d:4, sub:'National ground station · central Saudi Arabia'},
+ {n:'Ascent',         d:5, sub:'BAHR-1 rises'},
+ {n:'Deployment',     d:5, sub:'Arrays out · 868 MHz helix released'},
+ {n:'Orbit insertion',d:5, sub:'550 km circular · 35.0° inclination'},
+ {n:'Hero',           d:5, sub:'Day–night terminator over the Peninsula'},
+ {n:'Orbital path',   d:5, sub:'Ground track sweeps the 16°–32° N band'},
+ {n:'Telemetry',      d:5, sub:'Buoys up at 868.300 MHz · station down at 2.250 GHz'},
+ {n:'Title',          d:6, sub:''}
+];
+let acc=0; for(const s of SCENES){ s.t0=acc; acc+=s.d; s.t1=acc; }
+const TOTAL=acc;
+
+/* per-scene HUD data readouts */
+const DATA=[
+ (t,u)=>'ALT 36 000 KM\nTRUE COLOR',
+ (t,u)=>'TARGET 24.6°N 46.7°E',
+ (t,u)=>'1.2 M S-BAND DISH · +26.8 dBi\nUHF TT&C 400.15–403 MHZ',
+ (t,u)=>'ALT '+String(Math.round(550*easeOut(u))).padStart(3,'0')+' KM',
+ (t,u)=>'RHCP HELIX ≥ 8 dBi\n6U BUS · ≤ 12 KG',
+ (t,u)=>'V 7.59 KM/S · T 95.6 MIN',
+ (t,u)=>'6–7 CONTACTS/DAY > 10° EL',
+ (t,u)=>'INCLINATION 35.0°',
+ (t,u)=>'LR-FHSS DR9 325 BIT/S ↑\nLDPC ½ · 250 KBIT/S ↓',
+ (t,u)=>''
+];
+
+/* ================= easing / utils ================= */
+function easeIO(u){return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2}
+function easeOut(u){return 1-Math.pow(1-u,3)}
+function easeIn(u){return u*u*u}
+function lerp(a,b,u){return a+(b-a)*u}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ================= geography (coarse, stylised) ================= */
+const AFRICA=[[-5.9,35.8],[-9.8,31],[-17,21],[-16.5,14],[-12,7.5],[-4,5.2],[4,6.3],[8.5,4.5],[9.3,-1.5],[13.2,-8.8],[11.8,-16],[14.5,-22.5],[17,-28.5],[18.4,-34],[20,-34.8],[25.7,-33.9],[32.9,-28.6],[35.5,-23.8],[34.8,-19.8],[40.5,-15.5],[40.4,-10.5],[39.2,-6.5],[41.5,-1.5],[43,0.5],[46,2.5],[50,5],[51.4,10.4],[51.1,11.8],[48,11.3],[44.2,10.4],[43.3,11.5],[42.7,12.8],[41.8,14.2],[39.7,15.5],[38.5,18],[37.2,19.5],[36.9,22],[35.6,24.2],[33.9,27],[32.6,29.2],[32.3,31.2],[31,31.5],[25,31.6],[19.5,30.5],[15.5,32],[11,33.7],[10,37.2],[3,36.9],[-2,35.4]];
+const ARABIA=[[34.9,29.5],[35.1,28.1],[36.5,26.1],[37.4,24.7],[38.5,23.1],[39,21.4],[39.8,19.7],[41.2,17.6],[42.5,16.1],[43,14.6],[43.3,12.7],[44.5,12.7],[45.9,13.4],[47.4,13.9],[49,14.6],[51,15.3],[52.3,16.2],[54,17],[55.1,17.9],[56.4,18.9],[57.7,20.2],[58.8,21.5],[59.8,22.5],[58.6,23.6],[57.2,24.4],[56.4,26.2],[55.9,25.7],[55.1,25.1],[54,24.2],[52.6,24.1],[51.6,24.5],[51.5,25.4],[51.3,26.1],[50.9,25.6],[50.5,25.9],[50.1,26.6],[49.5,27.4],[48.5,28.4],[47.7,29.4],[47.4,30.1],[46.5,30.4],[44.7,31.7],[42,31.4],[39,32],[36.9,31.3],[35.5,31]];
+const ASIA=[[26.5,36.5],[30,36.8],[32.8,36],[35.8,36],[36,34],[35,31.5],[34.2,31.3],[34.9,29.5],[36.9,31.3],[39,32],[42,31.4],[44.7,31.7],[46.5,30.4],[47.4,30.1],[48.8,29.8],[49.2,28.9],[50.2,28.4],[51.3,27.8],[52.6,27.4],[54.3,26.7],[55.7,26.9],[56.3,27.15],[57.3,25.7],[58.5,25.6],[60,25.3],[62.5,25.2],[66.5,24.8],[67.5,23.8],[68.7,22.3],[69.3,21.9],[70.1,20.7],[72.6,19.3],[73.5,15.6],[74.9,12.7],[77.5,8.1],[78.2,8.9],[80.3,13.5],[81.2,16.5],[84,19.5],[87,21.5],[89,21.8],[90,23],[93,25],[97,28],[100,36],[95,46],[80,52],[62,52],[50,49],[45,44],[40,43],[36,42],[30,41],[27,40],[26.2,38.5]];
+const EUROPE=[[-9,37],[-8.8,43.5],[-1.8,43.7],[-4.7,48.4],[1.5,50.5],[8,54],[8,57.5],[13,55],[11,59],[19,63],[27,65],[31,60],[28,56],[22,54.5],[14,54],[15,50],[22,49],[28,47],[30,45],[27.5,41.5],[23,40],[22.5,36.6],[18.5,40.2],[15.8,38.2],[15.5,40.5],[12.5,41.5],[10.5,44],[6,43.2],[3.2,43],[0,39.5],[-2.2,36.7],[-5.5,36.2]];
+const CASPIAN=[[49,37],[50,42],[52,46.5],[54,45],[54,42],[53,39],[51,36.7]];
+const LANDS=[
+ {p:AFRICA,c:'#4e4a34'},{p:ASIA,c:'#3f4634'},{p:EUROPE,c:'#3a4232'},{p:ARABIA,c:'#7c6b45'}
+];
+const CITIES=[[46.7,24.7,1],[39.2,21.5,.8],[39.6,24.5,.6],[50.1,26.4,.8],[48,29.3,.7],[51.5,25.3,.7],[55.3,25.2,.9],[54.4,24.5,.6],[58.4,23.6,.6],[31.2,30,1],[29.9,31.2,.7],[36,31.9,.5],[44.4,33.3,.7],[51.4,35.7,.9],[29,41,.9],[32.5,15.6,.6],[38.7,9,.6],[72.8,19,.9],[77.2,28.6,.9],[67,24.9,.8],[42.9,14.8,.4],[43.1,11.6,.4]];
+const GS=[46.7,24.6];                 // national ground station, central KSA
+const BUOY_RS=[38.6,20.8];            // Red Sea buoy
+const BUOY_AG=[50.8,27.0];            // Arabian Gulf buoy
+const D2R=Math.PI/180;
+
+/* orthographic projection */
+function proj(lon,lat,lon0,lat0,R){
+  const la=lat*D2R, lo=(lon-lon0)*D2R, la0=lat0*D2R;
+  const x=Math.cos(la)*Math.sin(lo);
+  const y=Math.cos(la0)*Math.sin(la)-Math.sin(la0)*Math.cos(la)*Math.cos(lo);
+  const z=Math.sin(la0)*Math.sin(la)+Math.cos(la0)*Math.cos(la)*Math.cos(lo);
+  return {x:x*R,y:-y*R,z};
+}
+
+/* sun direction in screen space (upper-right key light) */
+const SUN={x:.8,y:-.18};
+
+function drawEarth(ctx,cx,cy,R,lon0,lat0,o={}){
+  const lights=o.lights??0, coast=o.coast??(R>500?1:0);
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
+  // ocean
+  const og=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R*1.05);
+  og.addColorStop(0,'#10375c');og.addColorStop(.55,'#0a2544');og.addColorStop(1,'#05172c');
+  ctx.fillStyle=og;ctx.fillRect(cx-R,cy-R,2*R,2*R);
+  // land
+  for(const land of LANDS){
+    ctx.beginPath();let started=false;
+    for(const [lon,lat] of land.p){
+      const p=proj(lon,lat,lon0,lat0,R);
+      if(p.z<=-0.02){started=false;continue}
+      const sx=cx+p.x, sy=cy+p.y;
+      if(!started){ctx.moveTo(sx,sy);started=true}else ctx.lineTo(sx,sy);
+    }
+    ctx.closePath();ctx.fillStyle=land.c;ctx.fill();
+    if(coast){ctx.strokeStyle='rgba(220,230,240,.10)';ctx.lineWidth=Math.max(1,R/900);ctx.stroke()}
+  }
+  // caspian
+  ctx.beginPath();let st=false;
+  for(const [lon,lat] of CASPIAN){const p=proj(lon,lat,lon0,lat0,R);if(p.z<=-0.02){st=false;continue}
+    const sx=cx+p.x,sy=cy+p.y;if(!st){ctx.moveTo(sx,sy);st=true}else ctx.lineTo(sx,sy)}
+  ctx.closePath();ctx.fillStyle='#0a2544';ctx.fill();
+  // ocean specular glint
+  const gp=ctx.createRadialGradient(cx+SUN.x*R*.4,cy+SUN.y*R*.4,0,cx+SUN.x*R*.4,cy+SUN.y*R*.4,R*.5);
+  gp.addColorStop(0,'rgba(200,225,255,.10)');gp.addColorStop(1,'rgba(200,225,255,0)');
+  ctx.fillStyle=gp;ctx.fillRect(cx-R,cy-R,2*R,2*R);
+  // terminator shading
+  const tg=ctx.createRadialGradient(cx+SUN.x*R*.9,cy+SUN.y*R*.9,R*.2,cx+SUN.x*R*.9,cy+SUN.y*R*.9,R*2.05);
+  tg.addColorStop(0,'rgba(2,5,11,0)');tg.addColorStop(.48,'rgba(2,5,11,0)');
+  tg.addColorStop(.68,'rgba(2,5,11,.62)');tg.addColorStop(1,'rgba(2,5,11,.96)');
+  ctx.fillStyle=tg;ctx.fillRect(cx-R,cy-R,2*R,2*R);
+  // night-side city lights
+  if(lights>0){
+    for(const [lon,lat,w] of CITIES){
+      const p=proj(lon,lat,lon0,lat0,R);
+      if(p.z<=0.05)continue;
+      const nx=p.x/R, ny=p.y/R;
+      const day=nx*SUN.x+ny*SUN.y;       // >0 toward sun
+      if(day>-0.08)continue;
+      const a=lights*w*clamp(-day*2,.2,1);
+      const sx=cx+p.x, sy=cy+p.y, r=Math.max(1.2,R/380)*w;
+      const lg=ctx.createRadialGradient(sx,sy,0,sx,sy,r*3);
+      lg.addColorStop(0,'rgba(255,196,110,'+(0.9*a)+')');lg.addColorStop(1,'rgba(255,196,110,0)');
+      ctx.fillStyle=lg;ctx.beginPath();ctx.arc(sx,sy,r*3,0,7);ctx.fill();
+    }
+  }
+  // inner rim light (sun side)
+  ctx.globalCompositeOperation='screen';
+  const rg=ctx.createRadialGradient(cx,cy,R*.9,cx,cy,R);
+  rg.addColorStop(0,'rgba(120,180,255,0)');rg.addColorStop(1,'rgba(140,200,255,.18)');
+  ctx.fillStyle=rg;ctx.fillRect(cx-R,cy-R,2*R,2*R);
+  ctx.restore();
+  // atmosphere halo
+  ctx.save();ctx.globalCompositeOperation='screen';
+  const ag=ctx.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.12);
+  ag.addColorStop(0,'rgba(111,196,255,0)');ag.addColorStop(.44,'rgba(111,196,255,.30)');ag.addColorStop(.62,'rgba(111,196,255,.10)');ag.addColorStop(1,'rgba(111,196,255,0)');
+  ctx.fillStyle=ag;ctx.beginPath();ctx.arc(cx,cy,R*1.14,0,7);ctx.fill();
+  ctx.restore();
+}
+
+/* ================= stars ================= */
+const STARS=(()=>{const r=mulberry32(42),a=[];for(let i=0;i<340;i++)a.push({x:r()*1280,y:r()*720,s:r()*1.3+.3,b:r()*.55+.25,p:r()*6.28,f:r()*1.2+.3});return a})();
+function drawStars(ctx,t,alpha=1,dx=0,dy=0){
+  for(const s of STARS){
+    const tw=.75+.25*Math.sin(t*s.f+s.p);
+    ctx.fillStyle='rgba(210,225,245,'+(s.b*tw*alpha)+')';
+    let x=(s.x+dx)%1280;if(x<0)x+=1280;let y=(s.y+dy)%720;if(y<0)y+=720;
+    ctx.fillRect(x,y,s.s,s.s);
+  }
+}
+
+/* ================= satellite ================= */
+function mliPattern(ctx,x,y,w,h,seed){
+  const r=mulberry32(seed);const cols=6,rows=4,cw=w/cols,ch=h/rows;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+    const v=.82+r()*.3;
+    ctx.fillStyle='rgba('+Math.round(214*v)+','+Math.round(164*v)+','+Math.round(70*v)+',1)';
+    ctx.fillRect(x+i*cw+.4,y+j*ch+.4,cw-.8,ch-.8);
+  }
+}
+function drawSat(ctx,x,y,s,rot,deploy,helix,t){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);
+  const L=64,H=40,dx=15,dy=-11;
+  // wings (behind body edges)
+  if(deploy>0.02){
+    const wl=lerp(4,62,easeOut(deploy));
+    for(const side of [-1,1]){
+      ctx.save();ctx.translate(side*L/2,0);ctx.scale(side,1);
+      // panel
+      ctx.fillStyle='#152c48';
+      ctx.fillRect(0,-H*.45,wl,H*.9);
+      // cells
+      ctx.strokeStyle='rgba(90,150,215,.55)';ctx.lineWidth=1;
+      const nc=4;
+      for(let i=1;i<nc;i++){const px=wl*i/nc;ctx.beginPath();ctx.moveTo(px,-H*.45);ctx.lineTo(px,H*.45);ctx.stroke()}
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(wl,0);ctx.stroke();
+      // sheen
+      const sh=ctx.createLinearGradient(0,-H*.45,0,H*.45);
+      sh.addColorStop(0,'rgba(160,210,255,.22)');sh.addColorStop(.5,'rgba(160,210,255,0)');
+      ctx.fillStyle=sh;ctx.fillRect(0,-H*.45,wl,H*.9);
+      // frame
+      ctx.strokeStyle='#93a2b3';ctx.lineWidth=1.4;ctx.strokeRect(0,-H*.45,wl,H*.9);
+      ctx.restore();
+    }
+  }
+  // top face
+  ctx.beginPath();
+  ctx.moveTo(-L/2,-H/2);ctx.lineTo(L/2,-H/2);ctx.lineTo(L/2+dx,-H/2+dy);ctx.lineTo(-L/2+dx,-H/2+dy);
+  ctx.closePath();
+  const tg=ctx.createLinearGradient(0,-H/2+dy,0,-H/2);
+  tg.addColorStop(0,'#b9c2cc');tg.addColorStop(1,'#7d8894');
+  ctx.fillStyle=tg;ctx.fill();
+  ctx.strokeStyle='#d7dee6';ctx.lineWidth=1;ctx.stroke();
+  // right side face
+  ctx.beginPath();
+  ctx.moveTo(L/2,-H/2);ctx.lineTo(L/2+dx,-H/2+dy);ctx.lineTo(L/2+dx,H/2+dy);ctx.lineTo(L/2,H/2);
+  ctx.closePath();
+  ctx.fillStyle='#3c4652';ctx.fill();ctx.strokeStyle='#5a6570';ctx.stroke();
+  // front face — gold MLI
+  mliPattern(ctx,-L/2,-H/2,L,H,7);
+  // rails
+  ctx.strokeStyle='#cfd6dd';ctx.lineWidth=2;
+  ctx.strokeRect(-L/2,-H/2,L,H);
+  ctx.beginPath();ctx.moveTo(-L/2+L/3,-H/2);ctx.lineTo(-L/2+L/3,H/2);
+  ctx.moveTo(-L/2+2*L/3,-H/2);ctx.lineTo(-L/2+2*L/3,H/2);
+  ctx.strokeStyle='rgba(70,55,25,.5)';ctx.lineWidth=1;ctx.stroke();
+  // S-band patch
+  ctx.fillStyle='#22384f';ctx.fillRect(L/6,H/8,14,10);
+  ctx.strokeStyle='#8fa6bd';ctx.lineWidth=.8;ctx.strokeRect(L/6,H/8,14,10);
+  ctx.beginPath();ctx.arc(L/6+7,H/8+5,2.2,0,7);ctx.fillStyle='#c8d6e4';ctx.fill();
+  // UHF whip (only once deployed)
+  if(deploy>0.5){
+    ctx.strokeStyle='#aab6c2';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(L/2-6,-H/2);ctx.lineTo(L/2+10,-H/2-24);ctx.stroke();
+  }
+  // deployable helix (868 MHz) — extends down-left toward Earth
+  if(helix>0.02){
+    const hl=lerp(6,52,easeOut(helix));
+    const ang=2.28; // ~131°
+    const ux=Math.cos(ang),uy=Math.sin(ang);
+    const bx=-L/2+8,by=H/2;
+    ctx.strokeStyle='#d9a54a';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+ux*hl,by+uy*hl);ctx.strokeStyle='rgba(217,165,74,.4)';ctx.stroke();
+    const coils=8;
+    for(let i=0;i<=coils*helix;i++){
+      const f=i/coils, px=bx+ux*hl*f, py=by+uy*hl*f, cr=lerp(9,3.5,f);
+      ctx.beginPath();ctx.ellipse(px,py,cr,cr*.45,ang+Math.PI/2,0,7);
+      ctx.strokeStyle='rgba(226,178,92,.95)';ctx.lineWidth=1.2;ctx.stroke();
+    }
+  }
+  // status LED
+  const led=.35+.65*Math.abs(Math.sin(t*3.2));
+  ctx.beginPath();ctx.arc(L/2-5,-H/2+6,2,0,7);
+  ctx.fillStyle='rgba(242,169,59,'+led+')';ctx.fill();
+  // sun glint on top rail
+  ctx.strokeStyle='rgba(255,240,210,.65)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-L/2,-H/2);ctx.lineTo(L/2,-H/2);ctx.stroke();
+  ctx.restore();
+}
+
+/* beam helper */
+function drawBeam(ctx,x,yTop,yBot,wTop,wBot,alpha){
+  const g=ctx.createLinearGradient(0,yTop,0,yBot);
+  g.addColorStop(0,'rgba(242,169,59,0)');
+  g.addColorStop(.5,'rgba(242,169,59,'+(.35*alpha)+')');
+  g.addColorStop(1,'rgba(255,214,140,'+(.85*alpha)+')');
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.moveTo(x-wTop/2,yTop);ctx.lineTo(x+wTop/2,yTop);
+  ctx.lineTo(x+wBot/2,yBot);ctx.lineTo(x-wBot/2,yBot);
+  ctx.closePath();ctx.fill();
+  // core
+  ctx.fillStyle='rgba(255,236,190,'+(.5*alpha)+')';
+  ctx.fillRect(x-1,yTop,2,yBot-yTop);
+}
+
+/* ground marker rings */
+function pulseRings(ctx,x,y,t,color,maxR,squash=1){
+  for(let k=0;k<3;k++){
+    const f=((t*.5+k/3)%1);
+    const a=(1-f)*.6;
+    ctx.beginPath();ctx.ellipse(x,y,maxR*f,maxR*f*squash,0,0,7);
+    ctx.strokeStyle=color.replace('$A',a.toFixed(3));ctx.lineWidth=1.2;ctx.stroke();
+  }
+}
+
+function monoLabel(ctx,txt,x,y,align='left',color='rgba(199,208,218,.85)',size=11){
+  ctx.font='500 '+size+'px "IBM Plex Mono",monospace';
+  ctx.textAlign=align;ctx.fillStyle=color;
+  ctx.fillText(txt,x,y);ctx.textAlign='left';
+}
+
+/* orbit / ground-track parametrics: i=35°, node lon 10°E */
+const INC=35*D2R, NODE=10;
+function trackLL(th){ // th in rad
+  const lat=Math.asin(Math.sin(INC)*Math.sin(th))/D2R;
+  const lon=NODE+Math.atan2(Math.sin(th)*Math.cos(INC),Math.cos(th))/D2R;
+  return [lon,lat];
+}
+
+/* ================= scenes ================= */
+function scene1(ctx,u,t){
+  drawStars(ctx,t);
+  const R=lerp(262,292,easeIO(u));
+  drawEarth(ctx,640,436,R,lerp(16,32,u),18,{lights:.5});
+}
+function scene2(ctx,u,t){
+  const e=easeIO(u);
+  drawStars(ctx,t,1-e*.9);
+  const R=290*Math.pow(5.7,e);           // 290 → ~1650
+  const lon0=lerp(32,GS[0],e), lat0=lerp(18,GS[1],e);
+  drawEarth(ctx,640,lerp(436,400,e),R,lon0,lat0,{lights:lerp(.4,.9,e)});
+  // target designator converging on the origin
+  if(u>.55){
+    const a=(u-.55)/.45;
+    const p=proj(GS[0],GS[1],lon0,lat0,R);
+    if(p.z>0){
+      const x=640+p.x,y=lerp(436,400,e)+p.y,r=lerp(120,16,easeOut(a));
+      ctx.strokeStyle='rgba(242,169,59,'+(.7*a)+')';ctx.lineWidth=1.2;
+      for(const[q1,q2]of[[0.2,0.55],[Math.PI/2+0.2,Math.PI/2+0.55],[Math.PI+0.2,Math.PI+0.55],[3*Math.PI/2+0.2,3*Math.PI/2+0.55]]){
+        ctx.beginPath();ctx.arc(x,y,r,q1,q2);ctx.stroke();
+      }
+    }
+  }
+}
+function scene3(ctx,u,t){
+  const R=1680,lon0=GS[0],lat0=GS[1],cx=640,cy=400;
+  drawEarth(ctx,cx,cy,R,lon0,lat0,{lights:.9});
+  const p=proj(GS[0],GS[1],lon0,lat0,R);
+  const x=cx+p.x,y=cy+p.y;
+  // beam rising with u
+  const topY=lerp(y-40,-40,easeIO(clamp(u*1.35,0,1)));
+  drawBeam(ctx,x,topY,y,26,7,clamp(u*2,0,1));
+  // origin glow
+  const gg=ctx.createRadialGradient(x,y,0,x,y,60);
+  gg.addColorStop(0,'rgba(255,214,140,.95)');gg.addColorStop(.25,'rgba(242,169,59,.5)');gg.addColorStop(1,'rgba(242,169,59,0)');
+  ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y,60,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,3.2,0,7);ctx.fillStyle='#ffe9c4';ctx.fill();
+  pulseRings(ctx,x,y,t,'rgba(242,169,59,$A)',86,.45);
+  monoLabel(ctx,'GROUND STATION',x+16,y+34,'left','rgba(255,214,140,.9)');
+  monoLabel(ctx,'24.6°N 46.7°E',x+16,y+50,'left','rgba(199,208,218,.6)',10);
+  // buoy seas visible at this zoom — faint markers
+  for(const [b,name] of [[BUOY_RS,'RED SEA'],[BUOY_AG,'ARABIAN GULF']]){
+    const q=proj(b[0],b[1],lon0,lat0,R);
+    if(q.z>0){
+      const bx=cx+q.x,by=cy+q.y;
+      ctx.beginPath();ctx.arc(bx,by,2.5,0,7);ctx.fillStyle='rgba(111,196,255,.85)';ctx.fill();
+      monoLabel(ctx,name,bx+10,by+4,'left','rgba(111,196,255,.55)',9.5);
+    }
+  }
+}
+function scene4(ctx,u,t){
+  // sky gradient: atmosphere blue low → space black
+  const sky=ctx.createLinearGradient(0,0,0,720);
+  const lowA=(1-easeIO(u))*.9;
+  sky.addColorStop(0,'rgba(4,7,13,1)');
+  sky.addColorStop(.55,'rgba(8,20,38,'+(0.3+lowA*.3)+')');
+  sky.addColorStop(1,'rgba(30,70,120,'+(0.25+lowA*.55)+')');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,1280,720);
+  drawStars(ctx,t,clamp(u*1.4,0,1)*.9);
+  // limb across lower frame
+  drawEarth(ctx,640,720+lerp(2050,2350,easeIO(u)),2450,GS[0],GS[1],{lights:.35});
+  // rising CubeSat (stowed)
+  const y=lerp(760,150,easeIO(u));
+  const s=lerp(.55,1.0,easeOut(u));
+  // beam trails below the spacecraft
+  drawBeam(ctx,640,y+34*s,720,8,44,1-easeIn(u)*.6);
+  // speed streaks
+  if(u<.75){
+    ctx.strokeStyle='rgba(255,214,140,'+(.5*(1-u))+')';ctx.lineWidth=1.5;
+    for(let k=0;k<4;k++){
+      const sx=640+(k-1.5)*16;
+      ctx.beginPath();ctx.moveTo(sx,y+50*s);ctx.lineTo(sx,y+50*s+lerp(70,16,u));ctx.stroke();
+    }
+  }
+  drawSat(ctx,640,y,s,-.06,0,0,t);
+}
+function scene5(ctx,u,t){
+  drawStars(ctx,t,1);
+  // faint earth glow at bottom edge
+  const eg=ctx.createLinearGradient(0,720,0,560);
+  eg.addColorStop(0,'rgba(60,120,190,.30)');eg.addColorStop(1,'rgba(60,120,190,0)');
+  ctx.fillStyle=eg;ctx.fillRect(0,560,1280,160);
+  const deploy=clamp(u*1.7,0,1), helix=clamp((u-.42)*2.1,0,1);
+  drawSat(ctx,640,372,2.25,-.05,deploy,helix,t);
+  // callouts
+  ctx.font='500 11px "IBM Plex Mono",monospace';
+  if(deploy>.85){
+    const a=clamp((deploy-.85)/.15,0,1);
+    ctx.strokeStyle='rgba(199,208,218,'+(.5*a)+')';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(640+150,340);ctx.lineTo(640+235,300);ctx.lineTo(640+330,300);ctx.stroke();
+    monoLabel(ctx,'SOLAR ARRAYS',640+338,304,'left','rgba(199,208,218,'+(.85*a)+')');
+    monoLabel(ctx,'DEPLOYED',640+338,319,'left','rgba(199,208,218,'+(.4*a)+')',9.5);
+  }
+  if(helix>.72){
+    const a=clamp((helix-.72)/.14,0,1);
+    ctx.strokeStyle='rgba(242,169,59,'+(.6*a)+')';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(640-130,478);ctx.lineTo(640-220,520);ctx.lineTo(640-330,520);ctx.stroke();
+    monoLabel(ctx,'868 MHz RHCP HELIX',640-338,516,'right','rgba(255,214,140,'+(.9*a)+')');
+    monoLabel(ctx,'DEPLOYABLE · ≥ 8 dBi',640-338,531,'right','rgba(199,208,218,'+(.45*a)+')',9.5);
+  }
+}
+function scene6(ctx,u,t){
+  drawStars(ctx,t,1,-u*30,0);
+  drawEarth(ctx,lerp(150,60,u),900,640,lerp(40,48,u),14,{lights:.55});
+  const x=lerp(930,660,easeIO(u)), y=lerp(290,330,easeIO(u));
+  // velocity vector
+  ctx.setLineDash([5,7]);ctx.lineDashOffset=-t*30;
+  ctx.strokeStyle='rgba(111,196,255,.4)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(x-320,y-36);ctx.quadraticCurveTo(x,y-60,x+300,y-10);ctx.stroke();
+  ctx.setLineDash([]);
+  drawSat(ctx,x,y,1.15,-.09,1,1,t);
+}
+function scene7(ctx,u,t){
+  drawStars(ctx,t,.95,-u*14,0);
+  drawEarth(ctx,1005,565,470,lerp(38,46,u),19,{lights:1});
+  drawSat(ctx,lerp(330,318,u),lerp(300,292,u),lerp(1.85,2.02,u),-.07,1,1,t);
+}
+function scene8(ctx,u,t){
+  drawStars(ctx,t,1);
+  const cx=640,cy=396,R=290,lon0=44,lat0=32;
+  const e=easeIO(u);
+  const thA=-2.4, thB=thA+ (Math.PI*2.05)*e;   // ring draw-on
+  const oR=1.24;
+  // back half of ring (behind globe)
+  function ringPts(){
+    const pts=[];const N=180;
+    for(let i=0;i<=N;i++){
+      const th=thA+(thB-thA)*i/N;
+      const [lon,lat]=trackLL(th);
+      const p=proj(lon,lat,lon0,lat0,R*oR);
+      pts.push({x:cx+p.x,y:cy+p.y,z:p.z,th});
+    }return pts;
+  }
+  const pts=ringPts();
+  ctx.lineWidth=1.4;
+  // back segments first
+  ctx.strokeStyle='rgba(242,169,59,.22)';
+  ctx.beginPath();let pen=false;
+  for(const p of pts){if(p.z<0){if(!pen){ctx.moveTo(p.x,p.y);pen=true}else ctx.lineTo(p.x,p.y)}else pen=false}
+  ctx.stroke();
+  drawEarth(ctx,cx,cy,R,lon0,lat0,{lights:.6});
+  // ground track on surface (sweeps with u, slightly ahead of ring)
+  const gN=140, gEnd=thA+(thB-thA)*1.0;
+  ctx.setLineDash([3,5]);
+  ctx.strokeStyle='rgba(255,214,140,.55)';ctx.lineWidth=1.3;
+  ctx.beginPath();pen=false;
+  for(let i=0;i<=gN;i++){
+    const th=thA+(gEnd-thA)*i/gN;
+    const [lon,lat]=trackLL(th);
+    const p=proj(lon,lat,lon0,lat0,R);
+    if(p.z>0.02){const sx=cx+p.x,sy=cy+p.y;if(!pen){ctx.moveTo(sx,sy);pen=true}else ctx.lineTo(sx,sy)}else pen=false;
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  // front ring
+  ctx.strokeStyle='rgba(242,169,59,.85)';ctx.lineWidth=1.6;
+  ctx.beginPath();pen=false;
+  for(const p of pts){if(p.z>=0){if(!pen){ctx.moveTo(p.x,p.y);pen=true}else ctx.lineTo(p.x,p.y)}else pen=false}
+  ctx.stroke();
+  // satellite at leading edge
+  const lead=pts[pts.length-1];
+  if(lead.z>=0||true){
+    const gg=ctx.createRadialGradient(lead.x,lead.y,0,lead.x,lead.y,16);
+    gg.addColorStop(0,'rgba(255,224,160,.9)');gg.addColorStop(1,'rgba(255,224,160,0)');
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(lead.x,lead.y,16,0,7);ctx.fill();
+    drawSat(ctx,lead.x,lead.y,.34,-.4,1,1,t);
+  }
+  // ground station marker
+  const gp=proj(GS[0],GS[1],lon0,lat0,R);
+  if(gp.z>0){
+    ctx.beginPath();ctx.arc(cx+gp.x,cy+gp.y,2.6,0,7);ctx.fillStyle='#ffd68c';ctx.fill();
+  }
+  monoLabel(ctx,'550 KM · 35° INCLINED ORBIT',cx,84,'center','rgba(255,214,140,.8)');
+}
+function scene9(ctx,u,t){
+  drawStars(ctx,t,.85);
+  const cx=640,cy=430,R=780,lon0=45.5,lat0=23.5;
+  drawEarth(ctx,cx,cy,R,lon0,lat0,{lights:.85});
+  // satellite passing overhead west→east
+  const sx=lerp(150,1130,u), sy=205+38*Math.sin(u*Math.PI);
+  // ground points
+  const prs=proj(BUOY_RS[0],BUOY_RS[1],lon0,lat0,R);
+  const pag=proj(BUOY_AG[0],BUOY_AG[1],lon0,lat0,R);
+  const pgs=proj(GS[0],GS[1],lon0,lat0,R);
+  const rs={x:cx+prs.x,y:cy+prs.y}, ag={x:cx+pag.x,y:cy+pag.y}, gs={x:cx+pgs.x,y:cy+pgs.y};
+  // uplinks (868 MHz) — cyan-tinged dashes, packets travel up
+  function uplink(from,active){
+    if(!active)return;
+    ctx.setLineDash([3,6]);ctx.lineDashOffset=-t*40;
+    ctx.strokeStyle='rgba(111,196,255,.5)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(sx,sy+26);ctx.stroke();
+    ctx.setLineDash([]);
+    for(let k=0;k<3;k++){
+      const f=((t*.55+k/3)%1);
+      const px=lerp(from.x,sx,f),py=lerp(from.y,sy+26,f);
+      ctx.beginPath();ctx.arc(px,py,2,0,7);ctx.fillStyle='rgba(170,220,255,'+(1-f)*.9+')';ctx.fill();
+    }
+    pulseRings(ctx,from.x,from.y,t,'rgba(111,196,255,$A)',30,.5);
+    ctx.beginPath();ctx.arc(from.x,from.y,3,0,7);ctx.fillStyle='#9fd4ff';ctx.fill();
+  }
+  const rsOn=u>.08&&u<.62, agOn=u>.38&&u<.95;
+  uplink(rs,rsOn);uplink(ag,agOn);
+  // downlink (S-band) — amber cone to ground station mid-pass
+  const dlOn=u>.3&&u<.85;
+  if(dlOn){
+    const a=Math.min((u-.3)/.1,1)*Math.min((0.85-u)/.1,1);
+    const g=ctx.createLinearGradient(sx,sy,gs.x,gs.y);
+    g.addColorStop(0,'rgba(242,169,59,'+(.55*a)+')');g.addColorStop(1,'rgba(242,169,59,.06)');
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(sx,sy+24);ctx.lineTo(gs.x-26,gs.y);ctx.lineTo(gs.x+26,gs.y);ctx.closePath();ctx.fill();
+    ctx.setLineDash([2,5]);ctx.lineDashOffset=t*36;
+    ctx.strokeStyle='rgba(255,214,140,'+(.75*a)+')';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(sx,sy+24);ctx.lineTo(gs.x,gs.y);ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.beginPath();ctx.arc(gs.x,gs.y,3.4,0,7);ctx.fillStyle='#ffd68c';ctx.fill();
+  pulseRings(ctx,gs.x,gs.y,t,'rgba(242,169,59,$A)',34,.5);
+  // labels
+  monoLabel(ctx,'RED SEA BUOY',rs.x-12,rs.y+26,'right','rgba(159,212,255,.8)',10);
+  monoLabel(ctx,'ARABIAN GULF BUOY',ag.x+14,ag.y-14,'left','rgba(159,212,255,.8)',10);
+  monoLabel(ctx,'GROUND STATION',gs.x+14,gs.y+22,'left','rgba(255,214,140,.85)',10);
+  monoLabel(ctx,'868.300 MHz ↑',Math.min(rs.x+90,sx-40),(rs.y+sy)/2,'left','rgba(159,212,255,.65)',10);
+  if(dlOn)monoLabel(ctx,'2.250 GHz ↓',(sx+gs.x)/2+16,(sy+gs.y)/2,'left','rgba(255,214,140,.7)',10);
+  drawSat(ctx,sx,sy,.62,-.05,1,1,t);
+}
+function scene10(ctx,u,t){
+  drawStars(ctx,t,.9);
+  // dim limb glow at bottom
+  drawEarth(ctx,640,720+1450,1500,46,24,{lights:.3});
+  const veil=ctx.createLinearGradient(0,0,0,720);
+  veil.addColorStop(0,'rgba(4,7,13,.35)');veil.addColorStop(1,'rgba(4,7,13,.15)');
+  ctx.fillStyle=veil;ctx.fillRect(0,0,1280,720);
+}
+const DRAW=[scene1,scene2,scene3,scene4,scene5,scene6,scene7,scene8,scene9,scene10];
+
+/* ================= player ================= */
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+const clockEl=document.getElementById('clock');
+const shotnoEl=document.getElementById('shotno');
+const shottitleEl=document.getElementById('shottitle');
+const shotdataEl=document.getElementById('shotdata');
+const pfill=document.getElementById('pfill');
+const progressEl=document.getElementById('progress');
+const titlecard=document.getElementById('titlecard');
+const bigplay=document.getElementById('bigplay');
+const playbtn=document.getElementById('playbtn');
+const replaybtn=document.getElementById('replaybtn');
+const chipsEl=document.getElementById('chips');
+
+let playing=false, tCur=0, lastTs=null, ended=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function resize(){
+  const w=cv.clientWidth||960, dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(w*dpr); cv.height=Math.round(w*dpr*9/16);
+  render();
+}
+addEventListener('resize',resize);
+
+function sceneAt(t){
+  for(let i=0;i<SCENES.length;i++) if(t<SCENES[i].t1) return i;
+  return SCENES.length-1;
+}
+function fmt(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+
+function render(){
+  const t=clamp(tCur,0,TOTAL);
+  const i=sceneAt(t), sc=SCENES[i], u=clamp((t-sc.t0)/sc.d,0,1);
+  const sf=cv.width/1280;
+  ctx.setTransform(sf,0,0,sf,0,0);
+  ctx.fillStyle='#04070d';ctx.fillRect(0,0,1280,720);
+  DRAW[i](ctx,u,t);
+  // cut fades (skip film start)
+  const FD=.38;
+  let fade=0;
+  if(i>0 && t-sc.t0<FD) fade=1-(t-sc.t0)/FD;
+  if(i<SCENES.length-1 && sc.t1-t<FD) fade=Math.max(fade,1-(sc.t1-t)/FD);
+  if(fade>0){ctx.fillStyle='rgba(4,7,13,'+easeIO(fade)+')';ctx.fillRect(0,0,1280,720)}
+  // film grain vignette
+  const vg=ctx.createRadialGradient(640,360,320,640,360,760);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.42)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,1280,720);
+
+  // HUD
+  clockEl.textContent='T+ '+fmt(t)+' / '+fmt(TOTAL);
+  shotnoEl.textContent='Shot '+String(i+1).padStart(2,'0')+' / '+String(SCENES.length);
+  shottitleEl.textContent=SCENES[i].sub||SCENES[i].n;
+  shotdataEl.textContent=DATA[i](t,u);
+  pfill.style.width=(t/TOTAL*100)+'%';
+  progressEl.setAttribute('aria-valuenow',Math.round(t));
+  titlecard.classList.toggle('on', i===9 && u>0.08);
+  document.querySelectorAll('.chip').forEach((c,k)=>c.classList.toggle('active',k===i));
+}
+
+function frame(ts){
+  if(!playing)return;
+  if(lastTs==null)lastTs=ts;
+  const dt=Math.min((ts-lastTs)/1000,.1);lastTs=ts;
+  tCur+=dt;
+  if(tCur>=TOTAL){tCur=TOTAL;setPlaying(false);ended=true;bigplay.classList.add('on');
+    document.getElementById('bigplaybtn').textContent='Replay film';}
+  render();
+  if(playing)requestAnimationFrame(frame);
+}
+function setPlaying(p){
+  playing=p;lastTs=null;
+  playbtn.textContent=p?'Pause':'Play';
+  if(p){ended=false;bigplay.classList.remove('on');requestAnimationFrame(frame)}
+}
+function seek(t,keepPlaying){
+  tCur=clamp(t,0,TOTAL);ended=false;bigplay.classList.remove('on');
+  if(keepPlaying===undefined)keepPlaying=playing;
+  render();
+  if(keepPlaying&&!playing)setPlaying(true);
+}
+
+/* controls */
+playbtn.addEventListener('click',()=>{ if(ended){seek(0);setPlaying(true)} else setPlaying(!playing)});
+replaybtn.addEventListener('click',()=>{seek(0);setPlaying(true)});
+document.getElementById('bigplaybtn').addEventListener('click',()=>{if(ended||tCur>=TOTAL)seek(0);setPlaying(true)});
+cv.addEventListener('click',()=>{ if(ended){seek(0);setPlaying(true)} else setPlaying(!playing)});
+progressEl.addEventListener('click',e=>{
+  const r=progressEl.getBoundingClientRect();
+  seek((e.clientX-r.left)/r.width*TOTAL);
+});
+progressEl.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){seek(tCur-2);e.preventDefault()}
+  if(e.key==='ArrowRight'){seek(tCur+2);e.preventDefault()}
+});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='BUTTON'&&e.key===' ')return;
+  if(e.key===' '){e.preventDefault();if(ended){seek(0);setPlaying(true)}else setPlaying(!playing)}
+  const i=sceneAt(tCur);
+  if(e.key==='ArrowRight')seek(SCENES[Math.min(i+1,9)].t0+.01);
+  if(e.key==='ArrowLeft')seek((tCur-SCENES[i].t0>1?SCENES[i]:SCENES[Math.max(i-1,0)]).t0+.01);
+});
+
+/* chips */
+SCENES.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.className='chip';b.type='button';b.setAttribute('role','tab');
+  b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+s.n;
+  b.addEventListener('click',()=>seek(s.t0+.01));
+  chipsEl.appendChild(b);
+});
+/* scene ticks on progress track */
+SCENES.forEach(s=>{
+  if(s.t0===0)return;
+  const tk=document.createElement('div');tk.className='tick';
+  tk.style.left=(s.t0/TOTAL*100)+'%';progressEl.appendChild(tk);
+});
+
+/* deterministic seek hook for testing */
+window.__seek=t=>{setPlaying(false);tCur=clamp(t,0,TOTAL);render()};
+
+/* boot */
+resize();
+if(reduced){ tCur=33.5; render(); bigplay.classList.add('on'); }
+else { setPlaying(true); }
+</script>
