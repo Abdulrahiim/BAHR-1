@@ -20,7 +20,7 @@ options:
     run_options: prompt
     sizing_mode: fixed
     thread_safe_setters: ''
-    title: 91 - SARI-II Dynamic LEO Pass Tracking
+    title: 91 - BAHR-1 Dynamic LEO Pass Tracking
     window_size: (1900,1100)
   states:
     bus_sink: false
