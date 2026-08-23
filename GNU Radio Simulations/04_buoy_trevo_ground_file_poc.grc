@@ -6,7 +6,7 @@ options:
     cmake_opt: ''
     comment: ''
     copyright: ''
-    description: End-to-end baseband proof of concept for the BAHR/SARI-II three-stage
+    description: End-to-end baseband proof of concept for the BAHR-1 three-stage
       telemetry chain. A real UTF-8 text file is packetized by the buoy, protected
       by CRC-32 and a DR8 rate-1/3 coding model, transmitted through a 137 kHz LR-FHSS
       hopping channel centered at 868.300 MHz, validated and reconstructed by the
@@ -363,13 +363,13 @@ blocks:
       \ = 137000.0\n    LR_FHSS_HEADER_SECONDS = 0.233472\n    LR_FHSS_FRAGMENT_SECONDS\
       \ = 0.1024\n    OQPSK_CODE_RATE = 0.5\n    OQPSK_SPS = 4\n    INNER_HEADER_BYTES\
       \ = 10\n    OUTER_HEADER_BYTES = 10\n    CRC_BYTES = 4\n    GUARD_SAMPLES =\
-      \ 256\n    DEFAULT_PAYLOAD = (\n        b'BAHR / SARI-II END-TO-END FILE TRANSFER\
+      \ 256\n    DEFAULT_PAYLOAD = (\n        b'BAHR / BAHR-1 END-TO-END FILE TRANSFER\
       \ PROOF\\n'\n        b'\\n'\n        b'Source stage: Buoy telemetry terminal\
       \ with USRP B210\\n'\n        b'Uplink: 868.300 MHz, EU868 LR-FHSS DR8, CR 1/3\\\
       n'\n        b'Relay stage: TREVO payload on the 6U CubeSat\\n'\n        b'Downlink:\
       \ 2.25 GHz, OQPSK, 250 ksymbol/s, RRC 0.35\\n'\n        b'Destination stage:\
       \ Ground station with USRP B210\\n'\n        b'\\n'\n        b'Transfer ID:\
-      \ SARI-II-POC-001\\n'\n        b'Buoy ID: 1\\n'\n        b'Satellite ID: 1\\\
+      \ BAHR-1-POC-001\\n'\n        b'Buoy ID: 1\\n'\n        b'Satellite ID: 1\\\
       n'\n        b'Payload type: UTF-8 text\\n'\n        b'\\n'\n        b'This sentence\
       \ must be recovered exactly at TREVO and '\n        b'again at the ground station.\\\
       n'\n        b'CRC-32 protects every packet, and SHA-256 verifies the '\n   \

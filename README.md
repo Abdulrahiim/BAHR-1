@@ -6,7 +6,7 @@
 
 # BAHR-1 — Communications Simulations & Architecture
 
-**SSA SARI-II Mission Concept · Team BAHR**
+**SSA BAHR-1 Mission Concept · Team BAHR**
 
 BAHR-1 is a 6U CubeSat that collects water-quality records straight from moored buoys in the Red Sea and the Arabian Gulf and delivers them **bit-for-bit intact** to a national ground station — no coastal networks involved. Buoys transmit on 868.300 MHz LR-FHSS, the satellite validates and stores each record on board, and a 2.250 GHz S-band downlink lands the queue at one national site.
 
@@ -208,7 +208,7 @@ flowchart TD
     sat_fpga_lrfhss -- "AXI4-Stream soft bits + erasures + timestamps" --> trevo_axi_dma
     trevo_axi_dma -- "DMA descriptors into 64 MiB DDR ring" --> sat_zynq_decode
     sat_zynq_decode -- "Valid fragment or invalid-candidate diagnostic" --> sat_rx_metadata
-    sat_rx_metadata -- "SARI2-RX-PACKET + RF metadata" --> trevo_obc_data_link
+    sat_rx_metadata -- "BAHR1-RX-PACKET + RF metadata" --> trevo_obc_data_link
     trevo_obc_data_link -- "3 Mbit/s RS-422 · COBS · sequence · CRC-32C" --> obc_comms_service
     trevo_obc_control_link -- "CSP/CAN configuration, start/stop, reset" --> sat_zynq_decode
     sat_zynq_decode -- "Heartbeat and decoder/RF telemetry" --> trevo_obc_control_link
@@ -408,7 +408,7 @@ flowchart TD
     sat_fpga_lrfhss -- "AXI4-Stream soft bits + erasures + timestamps" --> trevo_axi_dma
     trevo_axi_dma -- "DMA descriptors into 64 MiB DDR ring" --> sat_zynq_decode
     sat_zynq_decode -- "Valid fragment or invalid-candidate diagnostic" --> sat_rx_metadata
-    sat_rx_metadata -- "SARI2-RX-PACKET + RF metadata" --> trevo_obc_data_link
+    sat_rx_metadata -- "BAHR1-RX-PACKET + RF metadata" --> trevo_obc_data_link
     trevo_obc_data_link -- "3 Mbit/s RS-422 · COBS · sequence · CRC-32C" --> obc_comms_service
     trevo_obc_control_link -- "CSP/CAN configuration, start/stop, reset" --> sat_zynq_decode
     sat_zynq_decode -- "Heartbeat and decoder/RF telemetry" --> trevo_obc_control_link
@@ -522,4 +522,4 @@ gnuradio-companion "GNU Radio Simulations/04_buoy_trevo_ground_file_poc.grc"
 
 ---
 
-*BAHR-1 — bahr (بحر) is the Arabic word for sea. Team BAHR, Saudi Space Agency SARI-II mission concept competition, 2026.*
+*BAHR-1 — bahr (بحر) is the Arabic word for sea. Team BAHR, Saudi Space Agency BAHR-1 mission concept concept, 2026.*
