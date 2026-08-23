@@ -6,7 +6,7 @@
 
 # BAHR-1 — Communications Simulations & Architecture
 
-**SSA SARI-II Mission Concept · Team BAHR**
+**Mission Concept · Team BAHR**
 
 BAHR-1 is a 6U CubeSat that collects water-quality records straight from moored buoys in the Red Sea and the Arabian Gulf and delivers them **bit-for-bit intact** to a national ground station — no coastal networks involved. Buoys transmit on 868.300 MHz LR-FHSS, the satellite validates and stores each record on board, and a 2.250 GHz S-band downlink lands the queue at one national site.
 
